@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 const FEATURED_PRODUCTS = [
   {
+    id: "hombre-hoodie-1",
     name: "Hoodie Ghost",
     color: "Negro",
     price: "$ 89.900",
@@ -14,6 +15,7 @@ const FEATURED_PRODUCTS = [
     imageAlt: "Hoodie Ghost negro",
   },
   {
+    id: "hombre-camiseta-2",
     name: "Camiseta Ghost",
     color: "Blanco",
     price: "$ 49.900",
@@ -21,6 +23,7 @@ const FEATURED_PRODUCTS = [
     imageAlt: "Camiseta Ghost blanca",
   },
   {
+    id: "hombre-gorra-1",
     name: "Gorra Ghost",
     color: "Negro",
     price: "$ 39.900",
@@ -28,6 +31,7 @@ const FEATURED_PRODUCTS = [
     imageAlt: "Gorra Ghost negra",
   },
   {
+    id: "hombre-chaqueta-1",
     name: "Chaqueta Ghost",
     color: "Negro",
     price: "$ 119.900",
@@ -56,13 +60,22 @@ export function FeaturedProducts() {
 
         <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURED_PRODUCTS.map((product) => (
-            <ProductCard key={product.name} {...product} />
+            <ProductCard
+              key={product.id}
+              id={product.id}
+              name={product.name}
+              color={product.color}
+              price={product.price}
+              imageSrc={product.imageSrc}
+              imageAlt={product.imageAlt}
+              href={`/products/${product.id}`}
+            />
           ))}
         </div>
 
         <div className="mt-5 flex justify-center">
           <Link
-            href="/products?category=hombre"
+            href="/products"
             className={cn(
               buttonVariants({ variant: "outline" }),
               "h-11 rounded-md border-black px-8 text-xs font-bold uppercase tracking-[0.12em] text-black hover:bg-neutral-50",

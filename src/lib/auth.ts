@@ -133,3 +133,13 @@ export async function getSessionPayload() {
 
   return verifyAuthToken(token);
 }
+
+export async function getRequiredSession() {
+  const session = await getSessionPayload();
+
+  if (!session) {
+    throw new AuthError("No hay sesión activa", 401);
+  }
+
+  return session;
+}

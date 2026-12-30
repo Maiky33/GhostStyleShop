@@ -207,12 +207,14 @@ export function CatalogView() {
                 {pagination.items.map((product) => (
                   <ProductCard
                     key={product.id}
+                    id={product.id}
                     name={product.name}
                     color={product.color}
                     material={product.material}
                     price={formatCatalogPrice(product.price)}
                     imageSrc={product.imageSrc}
                     imageAlt={product.imageAlt}
+                    href={`/products/${product.id}`}
                     showAddToCart
                   />
                 ))}

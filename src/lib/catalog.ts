@@ -286,6 +286,34 @@ function buildCatalog(): CatalogProduct[] {
 
 export const CATALOG_PRODUCTS = buildCatalog();
 
+export function getProductById(id: string) {
+  return CATALOG_PRODUCTS.find((product) => product.id === id);
+}
+
+export function productHref(id: string) {
+  return `/products/${id}`;
+}
+
+export function productDescription(product: CatalogProduct) {
+  if (product.type === "hoodies") {
+    return "Hoodie unisex con estampado frontal de nuestro icónico fantasma. Cómodo, cálido y con el estilo único de Ghost Style.";
+  }
+
+  if (product.type === "camisetas") {
+    return "Camiseta con el sello Ghost Style. Algodón suave, corte cómodo y un estampado hecho para destacar.";
+  }
+
+  if (product.type === "chaquetas") {
+    return "Chaqueta urbana con presencia Ghost Style. Ligera, versátil y lista para cualquier plan.";
+  }
+
+  if (product.type === "gorras" || product.type === "accesorios") {
+    return "Accesorio Ghost Style para completar tu look. Detalles únicos y un diseño que se nota.";
+  }
+
+  return `${product.name} con el estilo único de Ghost Style. Cómodo, de calidad y listo para tu día a día.`;
+}
+
 export function isCatalogDepartment(value: string | undefined): value is CatalogDepartment {
   return CATALOG_DEPARTMENTS.includes(value as CatalogDepartment);
 }
