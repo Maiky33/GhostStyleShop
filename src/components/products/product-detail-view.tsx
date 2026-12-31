@@ -148,7 +148,8 @@ export function ProductDetailView({
   isAuthenticated,
 }: ProductDetailViewProps) {
   const router = useRouter();
-  const gallery = [product.imageSrc, "/images/Hero/HeroGhost.png"];
+  const gallery =
+    product.images.length > 0 ? product.images : [product.imageSrc];
   const [activeImage, setActiveImage] = useState(0);
   const [color, setColor] = useState<ProductColor>(product.color);
   const [size, setSize] = useState<ProductSize>(
@@ -241,17 +242,6 @@ export function ProductDetailView({
                 />
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setActiveImage(2)}
-              className={cn(
-                "relative aspect-square overflow-hidden rounded-lg border",
-                activeImage === 2 ? "border-black" : "border-neutral-200",
-              )}
-              aria-label="Vista de textura"
-            >
-              <span className="absolute inset-0 bg-[conic-gradient(from_180deg_at_50%_50%,#111_0%,#333_40%,#000_70%,#222_100%)]" />
-            </button>
           </div>
 
           <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-xl bg-neutral-50 sm:min-h-[480px]">
@@ -261,18 +251,14 @@ export function ProductDetailView({
               className="absolute top-4 right-4"
             />
 
-            {activeImage === 2 ? (
-              <div className="absolute inset-0 bg-[conic-gradient(from_180deg_at_50%_50%,#111_0%,#333_40%,#000_70%,#222_100%)]" />
-            ) : (
-              <SiteImage
-                src={gallery[activeImage] ?? product.imageSrc}
-                alt={product.imageAlt}
-                fill
-                sizes="(max-width: 1024px) 90vw, 520px"
-                className="h-full w-full"
-                imageClassName="object-contain p-8"
-              />
-            )}
+            <SiteImage
+              src={gallery[activeImage] ?? product.imageSrc}
+              alt={product.imageAlt}
+              fill
+              sizes="(max-width: 1024px) 90vw, 520px"
+              className="h-full w-full"
+              imageClassName="object-contain p-8"
+            />
 
             <span className="absolute right-4 bottom-4 grid size-8 place-items-center rounded-full bg-white/90 text-black shadow-sm">
               <Search className="size-4" strokeWidth={1.75} />

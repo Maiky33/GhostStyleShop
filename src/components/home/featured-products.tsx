@@ -2,43 +2,9 @@ import Link from "next/link";
 
 import { ProductCard } from "@/components/products/product-card";
 import { buttonVariants } from "@/components/ui/button";
-import { HOME_IMAGES } from "@/lib/site-images";
+import { formatCatalogPrice } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
-
-const FEATURED_PRODUCTS = [
-  {
-    id: "hombre-hoodie-1",
-    name: "Hoodie Ghost",
-    color: "Negro",
-    price: "$ 89.900",
-    imageSrc: HOME_IMAGES.products.hoodie,
-    imageAlt: "Hoodie Ghost negro",
-  },
-  {
-    id: "hombre-camiseta-2",
-    name: "Camiseta Ghost",
-    color: "Blanco",
-    price: "$ 49.900",
-    imageSrc: HOME_IMAGES.products.tshirt,
-    imageAlt: "Camiseta Ghost blanca",
-  },
-  {
-    id: "hombre-gorra-1",
-    name: "Gorra Ghost",
-    color: "Negro",
-    price: "$ 39.900",
-    imageSrc: HOME_IMAGES.products.cap,
-    imageAlt: "Gorra Ghost negra",
-  },
-  {
-    id: "hombre-chaqueta-1",
-    name: "Chaqueta Ghost",
-    color: "Negro",
-    price: "$ 119.900",
-    imageSrc: HOME_IMAGES.products.jacket,
-    imageAlt: "Chaqueta Ghost negra",
-  },
-] as const;
+import { listFeaturedStoreProducts } from "@/services/catalog.service";
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -52,26 +18,35 @@ function SectionHeading({ title }: { title: string }) {
   );
 }
 
-export function FeaturedProducts() {
+export async function FeaturedProducts() {
+  const products = await listFeaturedStoreProducts(4);
+
   return (
     <section className="mx-auto w-full max-w-[1440px] bg-white py-14 sm:py-16 lg:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title="Productos destacados" />
 
-        <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURED_PRODUCTS.map((product) => (
-            <ProductCard
-              key={product.id}
-              id={product.id}
-              name={product.name}
-              color={product.color}
-              price={product.price}
-              imageSrc={product.imageSrc}
-              imageAlt={product.imageAlt}
-              href={`/products/${product.id}`}
-            />
-          ))}
-        </div>
+        {products.length === 0 ? (
+          <p className="mt-8 text-center text-sm text-neutral-500">
+            Aún no hay productos destacados. Márcalos desde el panel de administración.
+          </p>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                id={product.id}
+                name={product.name}
+                color={product.color}
+                material={product.material}
+                price={formatCatalogPrice(product.price)}
+                imageSrc={product.imageSrc}
+                imageAlt={product.imageAlt}
+                href={`/products/${product.id}`}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="mt-5 flex justify-center">
           <Link

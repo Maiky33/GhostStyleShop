@@ -3,21 +3,17 @@ import { notFound } from "next/navigation";
 
 import { ProductDetailView } from "@/components/products/product-detail-view";
 import { getSessionPayload } from "@/lib/auth";
-import { CATALOG_PRODUCTS, getProductById } from "@/lib/catalog";
+import { getStoreProductBySlug } from "@/services/catalog.service";
 
 type ProductPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export function generateStaticParams() {
-  return CATALOG_PRODUCTS.map((product) => ({ id: product.id }));
-}
-
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = getProductById(id);
+  const product = await getStoreProductBySlug(id);
 
   if (!product) {
     return { title: "Producto — GhostStyle" };
@@ -25,13 +21,13 @@ export async function generateMetadata({
 
   return {
     title: `${product.name} — GhostStyle`,
-    description: `${product.name} ${product.color} de GhostStyle.`,
+    description: product.description || `${product.name} de GhostStyle.`,
   };
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const product = getProductById(id);
+  const product = await getStoreProductBySlug(id);
 
   if (!product) {
     notFound();

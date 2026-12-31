@@ -70,8 +70,11 @@ model Product {
   description String?
   price       Decimal  @db.Decimal(10, 2)
   stock       Int      @default(0)
-  categoryId  String   @map("category_id") @db.Uuid
-  isActive    Boolean  @default(true) @map("is_active")
+  categoryId      String   @map("category_id") @db.Uuid
+  department      String   @default("unisex") @db.VarChar(50)
+  isActive        Boolean  @default(true) @map("is_active")
+  isFeatured      Boolean  @default(false) @map("is_featured")
+  specifications  Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

@@ -1,12 +1,10 @@
 import "dotenv/config";
 
+import bcrypt from "bcrypt";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import {
-  CATALOG_PRODUCTS,
-  PRODUCT_TYPES,
-  productDescription,
-} from "../src/lib/catalog";
+import { PRODUCT_TYPES, productDescription } from "../src/lib/catalog";
+import { CATALOG_PRODUCTS } from "../src/lib/catalog-seed-data";
 import { resolveMigrateDatabaseUrl } from "../src/lib/database-url";
 
 const connectionString = resolveMigrateDatabaseUrl();
@@ -14,7 +12,7 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  await prisma.role.upsert({
+  const adminRole = await prisma.role.upsert({
     where: { name: "ADMIN" },
     update: {},
     create: {
@@ -29,6 +27,29 @@ async function main() {
     create: {
       name: "USER",
       description: "Standard customer account",
+    },
+  });
+  const adminEmail = (process.env.ADMIN_EMAIL ?? "admin@ghoststyle.com")
+    .trim()
+    .toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin1234";
+
+  await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      roleId: adminRole.id,
+      isActive: true,
+    },
+    create: {
+      firstName: "Administrador",
+      lastName: "Ghost Style",
+      email: adminEmail,
+      password: await bcrypt.hash(adminPassword, 12),
+      roleId: adminRole.id,
+      emailVerified: true,
+      cart: {
+        create: {},
+      },
     },
   });
 
@@ -50,6 +71,29 @@ async function main() {
     categories.set(type.slug, category.id);
   }
 
+  const keepSlugs = CATALOG_PRODUCTS.map((item) => item.id);
+
+  await prisma.productImage.deleteMany();
+  await prisma.favorite.deleteMany({
+    where: {
+      product: {
+        slug: { notIn: keepSlugs },
+      },
+    },
+  });
+  await prisma.cartItem.deleteMany({
+    where: {
+      product: {
+        slug: { notIn: keepSlugs },
+      },
+    },
+  });
+  await prisma.product.deleteMany({
+    where: {
+      slug: { notIn: keepSlugs },
+    },
+  });
+
   for (const item of CATALOG_PRODUCTS) {
     const categoryId = categories.get(item.type);
 
@@ -63,37 +107,39 @@ async function main() {
         name: item.name,
         description: productDescription(item),
         price: item.price,
-        stock: 40,
+        stock: 20,
         isActive: true,
         categoryId,
+        department: item.department,
+        specifications: [
+          { key: "Material", value: item.material },
+          { key: "Tallas", value: item.sizes.join(", ") },
+          { key: "Color", value: item.color },
+        ],
       },
       create: {
         name: item.name,
         slug: item.id,
         description: productDescription(item),
         price: item.price,
-        stock: 40,
+        stock: 20,
         categoryId,
+        department: item.department,
+        specifications: [
+          { key: "Material", value: item.material },
+          { key: "Tallas", value: item.sizes.join(", ") },
+          { key: "Color", value: item.color },
+        ],
       },
     });
 
     await prisma.productImage.deleteMany({
       where: { productId: product.id },
     });
-
-    await prisma.productImage.create({
-      data: {
-        productId: product.id,
-        imageUrl: item.imageSrc,
-        altText: item.imageAlt,
-        displayOrder: 1,
-        isMain: true,
-      },
-    });
   }
 
   console.log(
-    `Seeded roles, ${PRODUCT_TYPES.length} categories and ${CATALOG_PRODUCTS.length} products`,
+    `Seeded roles, admin ${adminEmail}, ${PRODUCT_TYPES.length} categories and ${CATALOG_PRODUCTS.length} products without images`,
   );
 }
 

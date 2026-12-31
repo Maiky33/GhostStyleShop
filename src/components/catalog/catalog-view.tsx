@@ -18,6 +18,7 @@ import {
   paginateProducts,
   parseCatalogFilters,
   productTypeLabel,
+  type CatalogProduct,
   type CatalogSort,
   type ProductColor,
   type ProductSize,
@@ -31,16 +32,16 @@ function readSearchRecord(searchParams: URLSearchParams) {
   return record;
 }
 
-export function CatalogView() {
+export function CatalogView({ products }: { products: CatalogProduct[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchValue, setSearchValue] = useState(searchParams.get("q") ?? "");
 
   const filters = parseCatalogFilters(readSearchRecord(searchParams));
-  const products = filterCatalogProducts(filters);
-  const counts = getFilterCounts(filters.category, filters.type);
-  const pagination = paginateProducts(products, filters.page);
+  const filteredProducts = filterCatalogProducts(products, filters);
+  const counts = getFilterCounts(products, filters.category, filters.type);
+  const pagination = paginateProducts(filteredProducts, filters.page);
   const title = catalogTitle(filters);
   const typeLabel = productTypeLabel(filters.type);
   const department = departmentLabel(filters.category);

@@ -1,6 +1,5 @@
-import { HOME_IMAGES } from "@/lib/site-images";
-
 export const CATALOG_PAGE_SIZE = 12;
+export const FEATURED_PRODUCT_LIMIT = 4;
 export const CATALOG_PRICE_MIN = 20000;
 export const CATALOG_PRICE_MAX = 150000;
 
@@ -12,6 +11,14 @@ export const CATALOG_DEPARTMENTS = [
 ] as const;
 
 export type CatalogDepartment = (typeof CATALOG_DEPARTMENTS)[number];
+
+export const PRODUCT_DEPARTMENTS = [
+  { slug: "hombre", label: "Hombre" },
+  { slug: "mujer", label: "Mujer" },
+  { slug: "unisex", label: "Unisex" },
+] as const;
+
+export type ProductDepartment = (typeof PRODUCT_DEPARTMENTS)[number]["slug"];
 
 export const PRODUCT_TYPES = [
   { slug: "camisetas", label: "Camisetas" },
@@ -42,6 +49,7 @@ export type CatalogSort = (typeof SORT_OPTIONS)[number]["value"];
 export type CatalogProduct = {
   id: string;
   name: string;
+  description: string;
   department: "hombre" | "mujer" | "unisex";
   type: ProductType;
   color: ProductColor;
@@ -50,8 +58,10 @@ export type CatalogProduct = {
   sizes: ProductSize[];
   imageSrc: string;
   imageAlt: string;
+  images: string[];
   isNew: boolean;
   sold: number;
+  createdAt: string;
 };
 
 export type CatalogFilters = {
@@ -66,235 +76,15 @@ export type CatalogFilters = {
   page: number;
 };
 
-const IMAGES = {
-  camisetas: {
-    Negro: HOME_IMAGES.products.tshirt,
-    Blanco: HOME_IMAGES.products.tshirt,
-    Gris: HOME_IMAGES.products.tshirt,
-  },
-  hoodies: {
-    Negro: HOME_IMAGES.products.hoodie,
-    Blanco: HOME_IMAGES.products.hoodie,
-    Gris: HOME_IMAGES.products.hoodie,
-  },
-  chaquetas: {
-    Negro: HOME_IMAGES.products.jacket,
-    Blanco: HOME_IMAGES.products.jacket,
-    Gris: HOME_IMAGES.products.jacket,
-  },
-  pantalones: {
-    Negro: HOME_IMAGES.products.jacket,
-    Blanco: HOME_IMAGES.products.jacket,
-    Gris: HOME_IMAGES.products.jacket,
-  },
-  gorras: {
-    Negro: HOME_IMAGES.products.cap,
-    Blanco: HOME_IMAGES.products.cap,
-    Gris: HOME_IMAGES.products.cap,
-  },
-  accesorios: {
-    Negro: HOME_IMAGES.products.cap,
-    Blanco: HOME_IMAGES.products.cap,
-    Gris: HOME_IMAGES.products.cap,
-  },
-} as const;
-
-function allSizes(): ProductSize[] {
-  return [...PRODUCT_SIZES];
-}
-
-const BASE_CAMISETAS: Array<{
-  name: string;
-  color: ProductColor;
-  price: number;
-  material: string;
-}> = [
-  { name: "Camiseta Ghost Logo", color: "Negro", price: 49900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Mini", color: "Blanco", price: 44900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Back", color: "Negro", price: 54900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Grey", color: "Gris", price: 49900, material: "100% Algodón" },
-  { name: "Camiseta Manga Larga", color: "Negro", price: 59900, material: "100% Algodón" },
-  { name: "Camiseta Oversize", color: "Blanco", price: 54900, material: "100% Algodón" },
-  { name: "Camiseta Sin Mangas", color: "Negro", price: 39900, material: "100% Algodón" },
-  { name: "Camiseta College", color: "Blanco", price: 49900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Core", color: "Gris", price: 42900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Type", color: "Negro", price: 46900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Fade", color: "Blanco", price: 47900, material: "100% Algodón" },
-  { name: "Camiseta Ghost Box", color: "Gris", price: 51900, material: "100% Algodón" },
-];
-
-function buildCatalog(): CatalogProduct[] {
-  const products: CatalogProduct[] = [];
-  let sold = 120;
-
-  for (const department of ["hombre", "mujer"] as const) {
-    BASE_CAMISETAS.forEach((item, index) => {
-      products.push({
-        id: `${department}-camiseta-${index + 1}`,
-        name: item.name,
-        department,
-        type: "camisetas",
-        color: item.color,
-        material: item.material,
-        price: item.price,
-        sizes: allSizes(),
-        imageSrc: IMAGES.camisetas[item.color],
-        imageAlt: `${item.name} ${item.color}`,
-        isNew: index < 4,
-        sold: sold - index,
-      });
-    });
-
-    BASE_CAMISETAS.forEach((item, index) => {
-      products.push({
-        id: `${department}-camiseta-b-${index + 1}`,
-        name: `${item.name} Pro`,
-        department,
-        type: "camisetas",
-        color: item.color,
-        material: item.material,
-        price: item.price + 2000,
-        sizes: index % 2 === 0 ? ["S", "M", "L"] : ["M", "L", "XL", "XXL"],
-        imageSrc: IMAGES.camisetas[item.color],
-        imageAlt: `${item.name} Pro ${item.color}`,
-        isNew: false,
-        sold: 40 - index,
-      });
-    });
-
-    products.push(
-      {
-        id: `${department}-hoodie-1`,
-        name: "Hoodie Ghost",
-        department,
-        type: "hoodies",
-        color: "Negro",
-        material: "80% Algodón",
-        price: 89900,
-        sizes: allSizes(),
-        imageSrc: IMAGES.hoodies.Negro,
-        imageAlt: "Hoodie Ghost negro",
-        isNew: true,
-        sold: 96,
-      },
-      {
-        id: `${department}-hoodie-2`,
-        name: "Hoodie Ghost Light",
-        department,
-        type: "hoodies",
-        color: "Gris",
-        material: "80% Algodón",
-        price: 84900,
-        sizes: ["M", "L", "XL"],
-        imageSrc: IMAGES.hoodies.Gris,
-        imageAlt: "Hoodie Ghost gris",
-        isNew: false,
-        sold: 64,
-      },
-      {
-        id: `${department}-chaqueta-1`,
-        name: "Chaqueta Ghost",
-        department,
-        type: "chaquetas",
-        color: "Negro",
-        material: "Poliéster",
-        price: 119900,
-        sizes: ["S", "M", "L", "XL"],
-        imageSrc: IMAGES.chaquetas.Negro,
-        imageAlt: "Chaqueta Ghost negra",
-        isNew: true,
-        sold: 58,
-      },
-      {
-        id: `${department}-pantalon-1`,
-        name: "Pantalón Ghost Cargo",
-        department,
-        type: "pantalones",
-        color: "Negro",
-        material: "Algodón",
-        price: 99900,
-        sizes: ["S", "M", "L", "XL", "XXL"],
-        imageSrc: IMAGES.pantalones.Negro,
-        imageAlt: "Pantalón Ghost cargo",
-        isNew: false,
-        sold: 41,
-      },
-      {
-        id: `${department}-gorra-1`,
-        name: "Gorra Ghost",
-        department,
-        type: "gorras",
-        color: "Negro",
-        material: "Algodón",
-        price: 39900,
-        sizes: ["S", "M", "L"],
-        imageSrc: IMAGES.gorras.Negro,
-        imageAlt: "Gorra Ghost negra",
-        isNew: true,
-        sold: 88,
-      },
-    );
-  }
-
-  products.push(
-    {
-      id: "accesorio-1",
-      name: "Gorra Ghost Logo",
-      department: "unisex",
-      type: "accesorios",
-      color: "Negro",
-      material: "Algodón",
-      price: 39900,
-      sizes: ["S", "M", "L"],
-      imageSrc: IMAGES.accesorios.Negro,
-      imageAlt: "Gorra Ghost Logo",
-      isNew: true,
-      sold: 77,
-    },
-    {
-      id: "accesorio-2",
-      name: "Gorra Ghost White",
-      department: "unisex",
-      type: "accesorios",
-      color: "Blanco",
-      material: "Algodón",
-      price: 39900,
-      sizes: ["S", "M", "L"],
-      imageSrc: IMAGES.accesorios.Blanco,
-      imageAlt: "Gorra Ghost blanca",
-      isNew: false,
-      sold: 52,
-    },
-    {
-      id: "accesorio-3",
-      name: "Beanie Ghost",
-      department: "unisex",
-      type: "accesorios",
-      color: "Gris",
-      material: "Lana",
-      price: 34900,
-      sizes: ["M", "L"],
-      imageSrc: IMAGES.accesorios.Gris,
-      imageAlt: "Beanie Ghost gris",
-      isNew: true,
-      sold: 39,
-    },
-  );
-
-  return products;
-}
-
-export const CATALOG_PRODUCTS = buildCatalog();
-
-export function getProductById(id: string) {
-  return CATALOG_PRODUCTS.find((product) => product.id === id);
-}
-
 export function productHref(id: string) {
   return `/products/${id}`;
 }
 
 export function productDescription(product: CatalogProduct) {
+  if (product.description.trim()) {
+    return product.description;
+  }
+
   if (product.type === "hoodies") {
     return "Hoodie unisex con estampado frontal de nuestro icónico fantasma. Cómodo, cálido y con el estilo único de Ghost Style.";
   }
@@ -335,7 +125,10 @@ export function isCatalogSort(value: string | undefined): value is CatalogSort {
 }
 
 export function formatCatalogPrice(value: number) {
-  return `$ ${value.toLocaleString("es-CO")}`;
+  const grouped = Math.round(value)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `$ ${grouped}`;
 }
 
 export function departmentLabel(category?: string) {
@@ -429,18 +222,21 @@ function matchesDepartment(product: CatalogProduct, category?: string) {
   }
 
   if (category === "accesorios") {
-    return product.type === "accesorios";
+    return product.type === "accesorios" || product.type === "gorras";
   }
 
   return product.department === category || product.department === "unisex";
 }
 
-export function getScopedProducts(category?: string) {
-  return CATALOG_PRODUCTS.filter((product) => matchesDepartment(product, category));
+export function getScopedProducts(products: CatalogProduct[], category?: string) {
+  return products.filter((product) => matchesDepartment(product, category));
 }
 
-export function filterCatalogProducts(filters: CatalogFilters) {
-  const scoped = getScopedProducts(filters.category);
+export function filterCatalogProducts(
+  products: CatalogProduct[],
+  filters: CatalogFilters,
+) {
+  const scoped = getScopedProducts(products, filters.category);
 
   const filtered = scoped.filter((product) => {
     if (filters.type && isProductType(filters.type) && product.type !== filters.type) {
@@ -461,7 +257,8 @@ export function filterCatalogProducts(filters: CatalogFilters) {
 
     if (filters.q) {
       const query = filters.q.toLowerCase();
-      const haystack = `${product.name} ${product.color} ${product.material}`.toLowerCase();
+      const haystack =
+        `${product.name} ${product.color} ${product.material} ${product.description}`.toLowerCase();
       if (!haystack.includes(query)) {
         return false;
       }
@@ -473,15 +270,21 @@ export function filterCatalogProducts(filters: CatalogFilters) {
   filtered.sort((a, b) => {
     if (filters.sort === "price-asc") return a.price - b.price;
     if (filters.sort === "price-desc") return b.price - a.price;
-    if (filters.sort === "newest") return Number(b.isNew) - Number(a.isNew) || b.sold - a.sold;
-    return b.sold - a.sold;
+    if (filters.sort === "newest") {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    return b.sold - a.sold || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
   return filtered;
 }
 
-export function getFilterCounts(category?: string, type?: string) {
-  const scoped = getScopedProducts(category).filter((product) => {
+export function getFilterCounts(
+  products: CatalogProduct[],
+  category?: string,
+  type?: string,
+) {
+  const scoped = getScopedProducts(products, category).filter((product) => {
     if (type && isProductType(type)) {
       return product.type === type;
     }

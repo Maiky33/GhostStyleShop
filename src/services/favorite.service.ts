@@ -1,25 +1,34 @@
 import { formatCartPrice } from "@/lib/cart";
-import { getProductById } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
+import { parseSpecifications } from "@/lib/specifications";
 import type { FavoriteProduct } from "@/lib/favorites";
 
 function toFavoriteProduct(product: {
   slug: string;
   name: string;
   price: { toString(): string };
+  specifications: unknown;
   images: Array<{ imageUrl: string; altText: string | null }>;
 }): FavoriteProduct {
-  const catalog = getProductById(product.slug);
   const image = product.images[0];
+  const specs = parseSpecifications(product.specifications);
+  const color =
+    specs.find((item) => item.key.toLowerCase() === "color")?.value ?? "";
+  const sizes =
+    specs.find((item) => item.key.toLowerCase() === "tallas")?.value ?? "";
+  const sizeList = sizes
+    .split(/[,/|]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 
   return {
     slug: product.slug,
     name: product.name,
-    color: catalog?.color ?? "",
-    size: catalog?.sizes.includes("M") ? "M" : catalog?.sizes[0] ?? "",
+    color,
+    size: sizeList.includes("M") ? "M" : sizeList[0] ?? "",
     price: formatCartPrice(Number(product.price)),
-    imageSrc: image?.imageUrl ?? catalog?.imageSrc ?? "",
-    imageAlt: image?.altText ?? catalog?.imageAlt ?? product.name,
+    imageSrc: image?.imageUrl ?? "",
+    imageAlt: image?.altText ?? product.name,
   };
 }
 

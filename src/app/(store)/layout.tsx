@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { FavoritesProvider } from "@/components/favorites/favorites-provider";
 import { Footer } from "@/components/layout/footer";
@@ -17,6 +18,11 @@ export default async function StoreLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const session = await getSessionPayload();
+
+  if (session?.role === "ADMIN") {
+    redirect("/admin");
+  }
+
   let favoriteSlugs: string[] = [];
 
   if (session) {

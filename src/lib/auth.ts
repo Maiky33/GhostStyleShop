@@ -143,3 +143,13 @@ export async function getRequiredSession() {
 
   return session;
 }
+
+export async function getRequiredAdmin() {
+  const session = await getRequiredSession();
+
+  if (session.role !== "ADMIN") {
+    throw new AuthError("No tienes permisos de administrador", 403);
+  }
+
+  return session;
+}
