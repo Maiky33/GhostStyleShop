@@ -49,5 +49,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/((?!_next/static|_next/image|favicon.ico|images/|uploads/).*)"],
+  matcher: [
+    "/admin/:path*",
+    "/((?!api|_next/static|_next/image|favicon.ico|images/|uploads/).*)",
+  ],
 };

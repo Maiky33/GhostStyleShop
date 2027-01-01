@@ -188,22 +188,74 @@ export function ProductsManager({ initial }: ProductsManagerProps) {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function uploadImageFile(file: File) {
-    const body = new FormData();
-    body.append("file", file);
+  async function parseResponseJson<T>(response: Response) {
+    const text = await response.text();
 
-    const response = await fetch("/api/admin/uploads", {
-      method: "POST",
-      credentials: "include",
-      body,
-    });
-    const payload = (await response.json()) as ApiResponse<{ url: string }>;
-
-    if (!payload.success) {
-      throw new Error(payload.message);
+    if (!text) {
+      throw new Error(
+        "No se pudo subir la imagen. Vuelve a desplegar para aplicar el arreglo de subidas.",
+      );
     }
 
-    return payload.data.url;
+    try {
+      return JSON.parse(text) as ApiResponse<T>;
+    } catch {
+      throw new Error(
+        "El servidor no devolvió una respuesta válida al subir la imagen.",
+      );
+    }
+  }
+
+  async function uploadImageFile(file: File) {
+    if (file.size > 4 * 1024 * 1024) {
+      throw new Error("La imagen no puede superar 4 MB");
+    }
+
+    const signResponse = await fetch("/api/admin/uploads", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: file.type || "image/jpeg",
+        size: file.size,
+      }),
+    });
+    const signed = await parseResponseJson<{
+      signedUrl: string;
+      token: string;
+      path: string;
+      publicUrl: string;
+      contentType: string;
+      url?: string;
+    }>(signResponse);
+
+    if (!signed.success) {
+      throw new Error(signed.message);
+    }
+
+    if (signed.data.signedUrl) {
+      const storageResponse = await fetch(signed.data.signedUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": signed.data.contentType,
+          "x-upsert": "false",
+        },
+        body: file,
+      });
+
+      if (!storageResponse.ok) {
+        throw new Error("Supabase rechazó la imagen. Revisa el bucket product-images.");
+      }
+
+      return signed.data.publicUrl;
+    }
+
+    if (signed.data.url) {
+      return signed.data.url;
+    }
+
+    throw new Error("No se pudo preparar la subida de la imagen");
   }
 
   async function handleUpload(file: File, target: "main" | "gallery" = "main") {
