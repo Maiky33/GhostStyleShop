@@ -25,5 +25,5 @@ export function resolveMigrateDatabaseUrl() {
 }
 
 export function resolveRuntimeDatabaseUrl() {
-  return withSessionPort(requireDatabaseUrl());
+  return requireDatabaseUrl();
 }
