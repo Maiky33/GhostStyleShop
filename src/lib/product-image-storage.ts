@@ -69,7 +69,7 @@ export async function saveProductImage(file: Blob, extension: string) {
   const fileName = `${randomUUID()}.${extension}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const contentType =
-    CONTENT_TYPES[extension] ?? file.type || "application/octet-stream";
+    CONTENT_TYPES[extension] ?? (file.type || "application/octet-stream");
 
   if (getSupabaseSecretKey()) {
     await ensureProductImagesBucket();
