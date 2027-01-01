@@ -4,6 +4,7 @@ import {
   PaymentBadge,
   paymentMethodLabel,
 } from "@/components/orders/order-status-badges";
+import { SiteImage } from "@/components/ui/site-image";
 import type { OrderView } from "@/types/order";
 
 function formatDate(value: string) {
@@ -44,19 +45,30 @@ export function OrdersList({ orders }: { orders: OrderView[] }) {
             </div>
           </div>
 
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-4 space-y-3 text-sm">
             {order.items.map((item) => (
-              <li key={item.id} className="flex justify-between gap-3">
-                <span>
-                  {item.name}
-                  <span className="text-neutral-500">
-                    {" "}
-                    × {item.quantity}
-                    {item.size ? ` · ${item.size}` : ""}
-                    {item.color ? ` · ${item.color}` : ""}
+              <li key={item.id} className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-neutral-50">
+                    <SiteImage
+                      src={item.imageUrl ?? undefined}
+                      alt={item.name}
+                      fill
+                      sizes="56px"
+                      className="h-full w-full"
+                      imageClassName="object-contain p-1"
+                    />
+                  </div>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-black">{item.name}</span>
+                    <span className="text-neutral-500">
+                      × {item.quantity}
+                      {item.size ? ` · ${item.size}` : ""}
+                      {item.color ? ` · ${item.color}` : ""}
+                    </span>
                   </span>
-                </span>
-                <span>{formatCartPrice(item.subtotal)}</span>
+                </div>
+                <span className="shrink-0">{formatCartPrice(item.subtotal)}</span>
               </li>
             ))}
           </ul>

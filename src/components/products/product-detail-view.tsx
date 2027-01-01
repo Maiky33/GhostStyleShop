@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   BadgeCheck,
   Ghost,
@@ -37,6 +37,9 @@ const COLOR_CLASS: Record<ProductColor, string> = {
   Blanco: "bg-white",
   Gris: "bg-neutral-400",
 };
+
+const IMAGE_LENS_SIZE = 176;
+const IMAGE_ZOOM = 1.35;
 
 const HIGHLIGHTS = [
   {
@@ -161,6 +164,14 @@ export function ProductDetailView({
   const [added, setAdded] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [zoomEnabled, setZoomEnabled] = useState(false);
+  const [lens, setLens] = useState<{
+    left: number;
+    top: number;
+    boxW: number;
+    boxH: number;
+  } | null>(null);
+  const imageRef = useRef<HTMLDivElement>(null);
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
 
   const departmentHref =
@@ -171,8 +182,8 @@ export function ProductDetailView({
     product.department === "unisex" || product.type === "accesorios"
       ? "Accesorios"
       : departmentLabel(product.department);
-  const typeName = productTypeLabel(product.type) ?? "Productos";
-  const typeHref = `${departmentHref}&type=${product.type}`;
+  const typeName = product.categoryName || productTypeLabel(product.type) || "Productos";
+  const typeHref = `${departmentHref}&type=${product.categorySlug || product.type}`;
 
   async function handleAddToCart() {
     if (!isAuthenticated) {
@@ -209,6 +220,29 @@ export function ProductDetailView({
     if (ok) {
       router.push("/checkout");
     }
+  }
+
+  function moveLens(event: React.MouseEvent<HTMLDivElement>) {
+    if (!zoomEnabled) {
+      return;
+    }
+
+    const box = imageRef.current?.getBoundingClientRect();
+
+    if (!box) {
+      return;
+    }
+
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const half = IMAGE_LENS_SIZE / 2;
+
+    setLens({
+      left: Math.max(0, Math.min(x - half, box.width - IMAGE_LENS_SIZE)),
+      top: Math.max(0, Math.min(y - half, box.height - IMAGE_LENS_SIZE)),
+      boxW: box.width,
+      boxH: box.height,
+    });
   }
 
   return (
@@ -262,11 +296,19 @@ export function ProductDetailView({
             ))}
           </div>
 
-          <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-xl bg-neutral-50 sm:min-h-[480px]">
+          <div
+            ref={imageRef}
+            className={cn(
+              "relative min-h-[360px] flex-1 overflow-hidden rounded-xl bg-neutral-50 sm:min-h-[480px]",
+              zoomEnabled && "cursor-crosshair",
+            )}
+            onMouseMove={moveLens}
+            onMouseLeave={() => setLens(null)}
+          >
             <FavoriteButton
               slug={product.id}
               productName={product.name}
-              className="absolute top-4 right-4"
+              className="absolute top-4 right-4 z-20"
             />
 
             <SiteImage
@@ -278,9 +320,54 @@ export function ProductDetailView({
               imageClassName="object-contain p-8"
             />
 
-            <span className="absolute right-4 bottom-4 grid size-8 place-items-center rounded-full bg-white/90 text-black shadow-sm">
+            {zoomEnabled && lens ? (
+              <div
+                className="pointer-events-none absolute z-10 overflow-hidden rounded-md border-2 border-white shadow-lg ring-1 ring-black/15"
+                style={{
+                  width: IMAGE_LENS_SIZE,
+                  height: IMAGE_LENS_SIZE,
+                  left: lens.left,
+                  top: lens.top,
+                }}
+              >
+                <div
+                  className="absolute"
+                  style={{
+                    width: lens.boxW * IMAGE_ZOOM,
+                    height: lens.boxH * IMAGE_ZOOM,
+                    left: -lens.left * IMAGE_ZOOM,
+                    top: -lens.top * IMAGE_ZOOM,
+                  }}
+                >
+                  <SiteImage
+                    src={gallery[activeImage] ?? product.imageSrc}
+                    alt=""
+                    fill
+                    sizes="520px"
+                    className="h-full w-full"
+                    imageClassName="object-contain p-8"
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              aria-label={zoomEnabled ? "Desactivar zoom" : "Activar zoom"}
+              aria-pressed={zoomEnabled}
+              onClick={() => {
+                setZoomEnabled((current) => !current);
+                setLens(null);
+              }}
+              className={cn(
+                "absolute right-4 bottom-4 z-20 grid size-8 cursor-pointer place-items-center rounded-full shadow-sm transition-colors",
+                zoomEnabled
+                  ? "bg-black text-white"
+                  : "bg-white/90 text-black hover:opacity-80",
+              )}
+            >
               <Search className="size-4" strokeWidth={1.75} />
-            </span>
+            </button>
           </div>
         </div>
 
@@ -420,6 +507,8 @@ export function ProductDetailView({
           <div className="overflow-hidden rounded-2xl border border-neutral-200">
             {ACCORDIONS.map((item) => {
               const open = openAccordion === item.id;
+              const content =
+                item.id === "descripcion" ? productDescription(product) : item.content;
 
               return (
                 <div key={item.id} className="border-b border-neutral-200 last:border-b-0">
@@ -433,8 +522,8 @@ export function ProductDetailView({
                     <span className="text-lg leading-none">{open ? "−" : "+"}</span>
                   </button>
                   {open ? (
-                    <p className="px-4 pb-3 text-xs leading-relaxed text-neutral-500">
-                      {item.content}
+                    <p className="px-4 pb-3 text-xs leading-relaxed whitespace-pre-line text-neutral-500">
+                      {content}
                     </p>
                   ) : null}
                 </div>

@@ -44,3 +44,60 @@ export type AdminProductList = {
   to: number;
   featuredCount: number;
 };
+
+export type AdminListMeta = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  from: number;
+  to: number;
+};
+
+export type AdminUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  role: "ADMIN" | "USER";
+  isActive: boolean;
+  emailVerified: boolean;
+  ordersCount: number;
+  lastLogin: string | null;
+  createdAt: string;
+};
+
+export type AdminUserList = AdminListMeta & {
+  users: AdminUser[];
+};
+
+export type AdminCategoryRecord = {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  productCount: number;
+  createdAt: string;
+};
+
+export type AdminCategoryList = AdminListMeta & {
+  categories: AdminCategoryRecord[];
+};
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  type: "PERCENT" | "FIXED";
+  value: number;
+  minSubtotal: number;
+  isActive: boolean;
+  usageLimit: number | null;
+  usedCount: number;
+  createdAt: string;
+};
+
+export type AdminCouponList = AdminListMeta & {
+  coupons: AdminCoupon[];
+};

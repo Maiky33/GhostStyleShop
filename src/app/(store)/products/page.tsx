@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { CatalogView } from "@/components/catalog/catalog-view";
-import { listStoreProducts } from "@/services/catalog.service";
+import { listStoreCategories, listStoreProducts } from "@/services/catalog.service";
 
 export const metadata: Metadata = {
   title: "Productos — GhostStyle",
@@ -18,11 +18,14 @@ function CatalogFallback() {
 }
 
 export default async function ProductsPage() {
-  const products = await listStoreProducts();
+  const [products, categories] = await Promise.all([
+    listStoreProducts(),
+    listStoreCategories(),
+  ]);
 
   return (
     <Suspense fallback={<CatalogFallback />}>
-      <CatalogView products={products} />
+      <CatalogView products={products} categories={categories} />
     </Suspense>
   );
 }

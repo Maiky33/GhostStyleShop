@@ -13,11 +13,13 @@ import {
   type CatalogFilters,
   type ProductColor,
   type ProductSize,
+  type StoreCategory,
 } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 type CatalogSidebarProps = {
   filters: CatalogFilters;
+  categories: StoreCategory[];
   sizeCounts: Record<ProductSize, number>;
   colorCounts: Record<ProductColor, number>;
   onSelectType: (type?: string) => void;
@@ -61,6 +63,7 @@ function FilterSection({
 
 export function CatalogSidebar({
   filters,
+  categories,
   sizeCounts,
   colorCounts,
   onSelectType,
@@ -68,6 +71,10 @@ export function CatalogSidebar({
   onToggleColor,
   onPriceChange,
 }: CatalogSidebarProps) {
+  const categoryItems =
+    categories.length > 0
+      ? categories
+      : PRODUCT_TYPES.map((item) => ({ slug: item.slug, name: item.label }));
   const [price, setPrice] = useState([filters.minPrice, filters.maxPrice]);
 
   useEffect(() => {
@@ -81,7 +88,7 @@ export function CatalogSidebar({
           Categorías
         </p>
         <ul className="mt-3 space-y-1">
-          {PRODUCT_TYPES.map((item) => {
+          {categoryItems.map((item) => {
             const active = filters.type === item.slug;
 
             return (
@@ -94,7 +101,7 @@ export function CatalogSidebar({
                     active && "bg-neutral-200 font-medium text-black",
                   )}
                 >
-                  {item.label}
+                  {item.name}
                 </button>
               </li>
             );

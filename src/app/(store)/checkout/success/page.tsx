@@ -47,7 +47,7 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
           <p className="text-sm text-neutral-600">
             El pedido queda en preparación hasta que el equipo lo despache.
             {order.paymentStatus === "PENDING"
-              ? " El pago se confirmará cuando Wompi lo apruebe, o cuando el administrador lo verifique."
+              ? " El pago se confirmará cuando Wompi lo apruebe."
               : " El pago ya quedó registrado."}
           </p>
         </div>

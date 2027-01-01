@@ -4,10 +4,12 @@ import {
   isProductColor,
   isProductSize,
   isProductType,
+  toCategorySlug,
   type CatalogProduct,
   type ProductColor,
   type ProductSize,
   type ProductType,
+  type StoreCategory,
 } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
 import { parseSpecifications } from "@/lib/specifications";
@@ -91,6 +93,8 @@ function toCatalogProduct(product: {
     description: product.description ?? "",
     department: toDepartment(product.department),
     type: isProductType(type) ? type : "accesorios",
+    categorySlug: toCategorySlug(product.category.name),
+    categoryName: product.category.name,
     color: parseColor(specValue(specs, "color")),
     material: specValue(specs, "material") ?? "",
     price: Number(product.price),
@@ -102,6 +106,19 @@ function toCatalogProduct(product: {
     sold: product.stock,
     createdAt: product.createdAt.toISOString(),
   };
+}
+
+export async function listStoreCategories(): Promise<StoreCategory[]> {
+  const categories = await prisma.category.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    select: { name: true },
+  });
+
+  return categories.map((category) => ({
+    name: category.name,
+    slug: toCategorySlug(category.name),
+  }));
 }
 
 export async function listStoreProducts(): Promise<CatalogProduct[]> {

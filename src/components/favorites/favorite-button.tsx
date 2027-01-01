@@ -58,6 +58,7 @@ export function FavoriteButton({
       className={cn(
         "z-10 text-black transition-opacity hover:opacity-70 disabled:opacity-60",
         className,
+        "dark:text-yellow-400",
       )}
     >
       <Heart

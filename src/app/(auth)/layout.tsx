@@ -12,7 +12,7 @@ export default async function AuthLayout({
   }
 
   return (
-    <div className="store-theme flex min-h-screen items-center justify-center bg-background text-foreground">
+    <div className="flex min-h-screen items-center justify-center bg-white text-black">
       {children}
     </div>
   );

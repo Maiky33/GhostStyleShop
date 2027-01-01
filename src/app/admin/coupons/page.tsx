@@ -1,10 +1,8 @@
-import { AdminPlaceholder } from "@/components/admin/admin-placeholder";
+import { CouponsManager } from "@/components/admin/coupons-manager";
+import { listAdminCoupons } from "@/services/admin-coupon.service";
 
-export default function AdminCouponsPage() {
-  return (
-    <AdminPlaceholder
-      title="Cupones"
-      description="Crea y administra cupones de descuento."
-    />
-  );
+export default async function AdminCouponsPage() {
+  const initial = await listAdminCoupons({ page: 1 });
+
+  return <CouponsManager initial={initial} />;
 }

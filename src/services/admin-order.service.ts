@@ -69,52 +69,112 @@ export async function listAdminOrders(input: {
   };
 }
 
+function quantitiesByProduct(
+  items: { productId: string; quantity: number; product: { name: string; stock: number } }[],
+) {
+  const totals = new Map<string, { name: string; quantity: number; stock: number }>();
+
+  for (const item of items) {
+    const current = totals.get(item.productId);
+
+    if (current) {
+      current.quantity += item.quantity;
+    } else {
+      totals.set(item.productId, {
+        name: item.product.name,
+        quantity: item.quantity,
+        stock: item.product.stock,
+      });
+    }
+  }
+
+  return totals;
+}
+
+async function deductStockForOrder(
+  tx: Prisma.TransactionClient,
+  items: { productId: string; quantity: number; product: { name: string; stock: number } }[],
+) {
+  for (const [productId, line] of quantitiesByProduct(items)) {
+    if (line.stock < line.quantity) {
+      throw new AuthError(
+        `No hay stock suficiente de ${line.name}. Hay ${line.stock} y el pedido pide ${line.quantity}.`,
+        409,
+      );
+    }
+
+    await tx.product.update({
+      where: { id: productId },
+      data: { stock: { decrement: line.quantity } },
+    });
+  }
+}
+
+async function restoreStockForOrder(
+  tx: Prisma.TransactionClient,
+  items: { productId: string; quantity: number }[],
+) {
+  const totals = new Map<string, number>();
+
+  for (const item of items) {
+    totals.set(item.productId, (totals.get(item.productId) ?? 0) + item.quantity);
+  }
+
+  for (const [productId, quantity] of totals) {
+    await tx.product.update({
+      where: { id: productId },
+      data: { stock: { increment: quantity } },
+    });
+  }
+}
+
 export async function patchAdminOrder(
   orderId: string,
-  input: { status?: "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED"; confirmPayment?: boolean },
+  input: { status: "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" },
 ) {
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    include: orderInclude,
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: orderInclude,
+    });
+
+    if (!order) {
+      throw new AuthError("El pedido no existe", 404);
+    }
+
+    const data: Prisma.OrderUpdateInput = {};
+
+    if (input.status !== order.status) {
+      const allowed = nextFulfillmentStatuses(order.status);
+
+      if (!allowed.includes(input.status)) {
+        throw new AuthError("Ese cambio de estado no está permitido", 409);
+      }
+
+      if (input.status === "SHIPPED" && order.paymentStatus !== "CONFIRMED") {
+        throw new AuthError(
+          "Espera a que Wompi confirme el pago antes de marcar el pedido en camino",
+          409,
+        );
+      }
+
+      if (order.status === "PREPARING" && input.status === "SHIPPED") {
+        await deductStockForOrder(tx, order.items);
+      }
+
+      if (order.status === "SHIPPED" && input.status === "CANCELLED") {
+        await restoreStockForOrder(tx, order.items);
+      }
+
+      data.status = input.status;
+    }
+
+    const updated = await tx.order.update({
+      where: { id: orderId },
+      data,
+      include: orderInclude,
+    });
+
+    return toOrderView(updated);
   });
-
-  if (!order) {
-    throw new AuthError("El pedido no existe", 404);
-  }
-
-  const data: Prisma.OrderUpdateInput = {};
-
-  if (input.confirmPayment) {
-    if (order.paymentStatus === "CONFIRMED") {
-      throw new AuthError("Este pago ya está confirmado", 409);
-    }
-
-    data.paymentStatus = "CONFIRMED";
-    data.paymentConfirmedAt = new Date();
-  }
-
-  if (input.status && input.status !== order.status) {
-    const allowed = nextFulfillmentStatuses(order.status);
-
-    if (!allowed.includes(input.status)) {
-      throw new AuthError("Ese cambio de estado no está permitido", 409);
-    }
-
-    const paymentConfirmed =
-      order.paymentStatus === "CONFIRMED" || input.confirmPayment === true;
-
-    if (input.status === "SHIPPED" && !paymentConfirmed) {
-      throw new AuthError("Confirma el pago antes de marcar el pedido en camino", 409);
-    }
-
-    data.status = input.status;
-  }
-
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data,
-    include: orderInclude,
-  });
-
-  return toOrderView(updated);
 }

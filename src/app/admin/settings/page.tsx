@@ -1,10 +1,10 @@
-import { AdminPlaceholder } from "@/components/admin/admin-placeholder";
+import { ThemeSettings } from "@/components/account/theme-settings";
 
 export default function AdminSettingsPage() {
   return (
-    <AdminPlaceholder
+    <ThemeSettings
       title="Configuración"
-      description="Ajusta las preferencias del panel de administrador."
+      description="Por ahora solo el aspecto. El tema se guarda en este dispositivo y aplica a la tienda y al panel."
     />
   );
 }

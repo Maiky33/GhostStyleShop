@@ -1,5 +1,11 @@
 import { AuthError } from "@/lib/auth";
-import { CART_SHIPPING_COST, cartItemCount, cartSubtotal } from "@/lib/cart";
+import {
+  CART_SHIPPING_COST,
+  cartItemCount,
+  cartSubtotal,
+  normalizeCartColor,
+  normalizeCartSize,
+} from "@/lib/cart";
 import { PLACEHOLDER_IMAGE } from "@/lib/site-images";
 import { parseSpecifications } from "@/lib/specifications";
 import { prisma } from "@/lib/prisma";
@@ -140,32 +146,58 @@ export async function addCartItem(userId: string, input: AddCartItemInput) {
   }
 
   const specs = parseSpecifications(product.specifications);
-  const size = input.size?.trim() || defaultSize(specs, product.category.name);
-  const color = input.color?.trim() || defaultColor(specs);
+  const hasVariant = Boolean(input.size?.trim() || input.color?.trim());
+  const size =
+    normalizeCartSize(input.size) ||
+    normalizeCartSize(defaultSize(specs, product.category.name));
+  const color =
+    normalizeCartColor(input.color) ||
+    normalizeCartColor(defaultColor(specs)) ||
+    "Negro";
   const quantity = input.quantity ?? 1;
 
   const cart = await getOrCreateCart(userId);
 
-  const existing = await prisma.cartItem.findFirst({
+  const productLines = await prisma.cartItem.findMany({
     where: {
       cartId: cart.id,
       productId: product.id,
-      size,
-      color,
     },
+    orderBy: { createdAt: "asc" },
   });
 
-  const nextQuantity = (existing?.quantity ?? 0) + quantity;
+  const matchingLines = hasVariant
+    ? productLines.filter(
+        (item) =>
+          normalizeCartSize(item.size) === size &&
+          normalizeCartColor(item.color) === color,
+      )
+    : productLines.slice(0, 1);
 
-  if (nextQuantity > product.stock) {
+  const existing = matchingLines[0];
+  const duplicateIds = matchingLines.slice(1).map((item) => item.id);
+  const mergedQuantity =
+    matchingLines.reduce((total, item) => total + item.quantity, 0) + quantity;
+
+  if (mergedQuantity > product.stock) {
     throw new AuthError("No hay suficiente stock para esa cantidad", 409);
   }
 
   if (existing) {
     await prisma.cartItem.update({
       where: { id: existing.id },
-      data: { quantity: nextQuantity },
+      data: {
+        quantity: mergedQuantity,
+        size: hasVariant ? size : existing.size,
+        color: hasVariant ? color : existing.color,
+      },
     });
+
+    if (duplicateIds.length > 0) {
+      await prisma.cartItem.deleteMany({
+        where: { id: { in: duplicateIds } },
+      });
+    }
   } else {
     await prisma.cartItem.create({
       data: {

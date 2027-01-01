@@ -88,10 +88,7 @@ export function OrdersManager({ initial }: OrdersManagerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, fulfillment, payment]);
 
-  async function patchOrder(
-    order: OrderView,
-    body: { status?: OrderView["status"]; confirmPayment?: boolean },
-  ) {
+  async function patchOrder(order: OrderView, body: { status: OrderView["status"] }) {
     setPending(true);
     setError(null);
 
@@ -127,7 +124,7 @@ export function OrdersManager({ initial }: OrdersManagerProps) {
       <div>
         <h1 className="text-2xl font-black uppercase tracking-tight">Pedidos</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          El estado de preparación no cambia solo. Confirma el pago y despacha desde aquí.
+          El pago lo confirma Wompi. Desde aquí solo cambias el envío.
         </p>
       </div>
 
@@ -293,7 +290,7 @@ export function OrdersManager({ initial }: OrdersManagerProps) {
                     ? `Confirmado${selected.paymentConfirmedAt ? ` · ${formatDate(selected.paymentConfirmedAt)}` : ""}`
                     : selected.paymentStatus === "FAILED"
                       ? "Rechazado por la pasarela"
-                      : "Pendiente. Wompi lo confirma solo, o márcalo si ya lo verificaste."}
+                      : "Pendiente. Se confirma solo cuando Wompi apruebe la transacción."}
                 </dd>
                 {selected.paymentReference ? (
                   <dd className="text-xs text-neutral-500">Ref. {selected.paymentReference}</dd>
@@ -319,21 +316,14 @@ export function OrdersManager({ initial }: OrdersManagerProps) {
             </p>
 
             <div className="mt-5 space-y-2">
-              {selected.paymentStatus !== "CONFIRMED" ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void patchOrder(selected, { confirmPayment: true })}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-emerald-700 text-xs font-bold uppercase tracking-[0.08em] text-white disabled:opacity-40"
-                >
-                  Confirmar pago
-                </button>
-              ) : null}
               {nextFulfillmentStatuses(selected.status).map((status) => (
                 <button
                   key={status}
                   type="button"
-                  disabled={pending}
+                  disabled={
+                    pending ||
+                    (status === "SHIPPED" && selected.paymentStatus !== "CONFIRMED")
+                  }
                   onClick={() => void patchOrder(selected, { status })}
                   className={cn(
                     "inline-flex h-10 w-full items-center justify-center rounded-lg text-xs font-bold uppercase tracking-[0.08em] disabled:opacity-40",

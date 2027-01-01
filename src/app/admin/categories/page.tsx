@@ -1,10 +1,8 @@
-import { AdminPlaceholder } from "@/components/admin/admin-placeholder";
+import { CategoriesManager } from "@/components/admin/categories-manager";
+import { listManageCategories } from "@/services/admin-category.service";
 
-export default function AdminCategoriesPage() {
-  return (
-    <AdminPlaceholder
-      title="Categorías"
-      description="Organiza las categorías de tus productos."
-    />
-  );
+export default async function AdminCategoriesPage() {
+  const initial = await listManageCategories({ page: 1 });
+
+  return <CategoriesManager initial={initial} />;
 }

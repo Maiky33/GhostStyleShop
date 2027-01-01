@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ArrowLeft, Lock, Minus, Plus, Trash2 } from "lucide-react";
 
 import { useCart } from "@/components/cart/cart-provider";
 import { SiteImage } from "@/components/ui/site-image";
 import { formatCartPrice } from "@/lib/cart";
+import { cn } from "@/lib/utils";
 import type { CartLine } from "@/types/cart";
 
 function PaymentMarks() {
@@ -30,10 +33,12 @@ function PaymentMarks() {
 
 function QuantityControl({
   value,
+  disabled,
   onDecrease,
   onIncrease,
 }: {
   value: number;
+  disabled?: boolean;
   onDecrease: () => void;
   onIncrease: () => void;
 }) {
@@ -43,7 +48,7 @@ function QuantityControl({
         type="button"
         aria-label="Disminuir cantidad"
         onClick={onDecrease}
-        disabled={value <= 1}
+        disabled={disabled || value <= 1}
         className="grid size-9 cursor-pointer place-items-center text-neutral-500 transition-colors hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Minus className="size-3.5" strokeWidth={2} />
@@ -53,7 +58,8 @@ function QuantityControl({
         type="button"
         aria-label="Aumentar cantidad"
         onClick={onIncrease}
-        className="grid size-9 cursor-pointer place-items-center text-neutral-500 transition-colors hover:text-black"
+        disabled={disabled}
+        className="grid size-9 cursor-pointer place-items-center text-neutral-500 transition-colors hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Plus className="size-3.5" strokeWidth={2} />
       </button>
@@ -63,11 +69,13 @@ function QuantityControl({
 
 function CartRow({
   item,
+  busy,
   onDecrease,
   onIncrease,
   onRemove,
 }: {
   item: CartLine;
+  busy?: boolean;
   onDecrease: () => void;
   onIncrease: () => void;
   onRemove: () => void;
@@ -103,6 +111,7 @@ function CartRow({
         <span className="text-sm text-neutral-500 lg:hidden">Cantidad</span>
         <QuantityControl
           value={item.quantity}
+          disabled={busy}
           onDecrease={onDecrease}
           onIncrease={onIncrease}
         />
@@ -120,7 +129,8 @@ function CartRow({
           type="button"
           aria-label={`Eliminar ${item.name}`}
           onClick={onRemove}
-          className="cursor-pointer text-neutral-500 transition-colors hover:text-black"
+          disabled={busy}
+          className="cursor-pointer text-neutral-500 transition-colors hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Trash2 className="size-4" strokeWidth={1.75} />
         </button>
@@ -130,7 +140,34 @@ function CartRow({
 }
 
 export function CartView() {
-  const { items, count, subtotal, shipping, total, setQuantity, remove } = useCart();
+  const router = useRouter();
+  const {
+    items,
+    count,
+    subtotal,
+    shipping,
+    total,
+    updatingIds,
+    setQuantity,
+    remove,
+    flushQuantityUpdates,
+  } = useCart();
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  async function goToCheckout() {
+    if (checkingOut) {
+      return;
+    }
+
+    setCheckingOut(true);
+
+    try {
+      await flushQuantityUpdates();
+      router.push("/checkout");
+    } finally {
+      setCheckingOut(false);
+    }
+  }
 
   return (
     <section>
@@ -160,6 +197,7 @@ export function CartView() {
                   <CartRow
                     key={item.id}
                     item={item}
+                    busy={updatingIds.includes(item.id) || checkingOut}
                     onDecrease={() => void setQuantity(item.id, item.quantity - 1)}
                     onIncrease={() => void setQuantity(item.id, item.quantity + 1)}
                     onRemove={() => void remove(item.id)}
@@ -210,13 +248,18 @@ export function CartView() {
           </div>
 
           {items.length > 0 ? (
-            <Link
-              href="/checkout"
-              className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-black text-xs font-bold uppercase tracking-[0.1em] text-white transition-opacity hover:opacity-90"
+            <button
+              type="button"
+              onClick={() => void goToCheckout()}
+              disabled={checkingOut}
+              className={cn(
+                "mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-black text-xs font-bold uppercase tracking-[0.1em] text-white transition-opacity hover:opacity-90",
+                checkingOut && "cursor-not-allowed opacity-60",
+              )}
             >
               <Lock className="size-3.5" strokeWidth={2.25} />
-              Finalizar compra
-            </Link>
+              {checkingOut ? "Guardando..." : "Finalizar compra"}
+            </button>
           ) : (
             <button
               type="button"

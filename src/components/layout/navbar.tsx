@@ -6,9 +6,13 @@ import { NavAccountMenu } from "@/components/layout/nav-account-menu";
 import { NavShopActions } from "@/components/layout/nav-shop-actions";
 import { StoreNavLinks } from "@/components/layout/store-nav-links";
 import { getSessionPayload } from "@/lib/auth";
+import { listStoreCategories } from "@/services/catalog.service";
 
 export async function Navbar() {
-  const session = await getSessionPayload();
+  const [session, categories] = await Promise.all([
+    getSessionPayload(),
+    listStoreCategories(),
+  ]);
 
   return (
     <header className="relative z-40 mx-auto h-[100px] w-full max-w-[1440px] border-b border-foreground bg-background">
@@ -26,7 +30,7 @@ export async function Navbar() {
 
         <nav className="hidden flex-1 items-center justify-center gap-8 lg:flex">
           <Suspense fallback={null}>
-            <StoreNavLinks />
+            <StoreNavLinks categories={categories} />
           </Suspense>
         </nav>
 
@@ -39,7 +43,7 @@ export async function Navbar() {
       <nav className="border-t border-border lg:hidden">
         <div className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 py-3 sm:px-6">
           <Suspense fallback={null}>
-            <StoreNavLinks variant="mobile" />
+            <StoreNavLinks variant="mobile" categories={categories} />
           </Suspense>
         </div>
       </nav>

@@ -24,8 +24,8 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#f3f4f6] text-black">
-      <div className="mx-auto flex min-h-screen max-w-[1440px] overflow-hidden bg-[#f3f4f6]">
+    <div className="store-theme min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex min-h-screen max-w-[1440px] overflow-hidden bg-background">
         <AdminSidebar firstName={user.firstName} lastName={user.lastName} />
         <main className="min-w-0 flex-1 px-6 py-6 lg:px-8">{children}</main>
       </div>

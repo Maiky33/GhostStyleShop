@@ -20,6 +20,11 @@ enum PaymentStatus {
   FAILED
 }
 
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
 model Role {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String   @unique @db.VarChar(50)
@@ -207,4 +212,22 @@ model OrderItem {
   product Product @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Restrict)
 
   @@map("order_items")
+}
+
+model Coupon {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String     @unique @db.VarChar(40)
+  description String?
+  type        CouponType @default(PERCENT)
+  value       Decimal    @db.Decimal(10, 2)
+  minSubtotal Decimal    @default(0) @map("min_subtotal") @db.Decimal(10, 2)
+  isActive    Boolean    @default(true) @map("is_active")
+  startsAt    DateTime?  @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime?  @map("ends_at") @db.Timestamptz(6)
+  usageLimit  Int?       @map("usage_limit")
+  usedCount   Int        @default(0) @map("used_count")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("coupons")
 }

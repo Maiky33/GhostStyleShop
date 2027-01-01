@@ -1,8 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { AuthRequiredModal } from "@/components/auth/auth-required-modal";
+import { snapshotFromItems } from "@/lib/cart";
 import type { ApiResponse } from "@/types/api";
 import type { CartLine, CartSnapshot } from "@/types/cart";
 
@@ -20,13 +28,16 @@ type CartContextValue = {
   subtotal: number;
   shipping: number;
   total: number;
+  updatingIds: string[];
   requestAuth: () => void;
   add: (input: AddInput) => Promise<boolean>;
   setQuantity: (itemId: string, quantity: number) => Promise<boolean>;
   remove: (itemId: string) => Promise<boolean>;
+  flushQuantityUpdates: () => Promise<void>;
   replace: (snapshot: CartSnapshot) => void;
 };
 
+const QUANTITY_SYNC_MS = 400;
 const CartContext = createContext<CartContextValue | null>(null);
 
 function applySnapshot(
@@ -50,6 +61,10 @@ export function CartProvider({
 }) {
   const [cart, setCart] = useState<CartSnapshot>(initialCart);
   const [authOpen, setAuthOpen] = useState(false);
+  const [updatingIds, setUpdatingIds] = useState<string[]>([]);
+  const pendingQuantities = useRef(new Map<string, number>());
+  const syncTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const syncGeneration = useRef(new Map<string, number>());
 
   const requestAuth = useCallback(() => {
     setAuthOpen(true);
@@ -58,6 +73,91 @@ export function CartProvider({
   const replace = useCallback((snapshot: CartSnapshot) => {
     setCart(snapshot);
   }, []);
+
+  const markUpdating = useCallback((itemId: string, updating: boolean) => {
+    setUpdatingIds((current) => {
+      if (updating) {
+        return current.includes(itemId) ? current : [...current, itemId];
+      }
+
+      return current.filter((id) => id !== itemId);
+    });
+  }, []);
+
+  const persistQuantity = useCallback(
+    async (itemId: string, quantity: number) => {
+      const generation = (syncGeneration.current.get(itemId) ?? 0) + 1;
+      syncGeneration.current.set(itemId, generation);
+      markUpdating(itemId, true);
+
+      try {
+        const response = await fetch(`/api/cart/${itemId}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ quantity }),
+        });
+        const payload = (await response.json()) as ApiResponse<{ cart: CartSnapshot }>;
+        const snapshot = applySnapshot(payload);
+
+        if (syncGeneration.current.get(itemId) !== generation) {
+          return true;
+        }
+
+        if (pendingQuantities.current.get(itemId) !== quantity) {
+          return true;
+        }
+
+        pendingQuantities.current.delete(itemId);
+        setCart(snapshot);
+        return true;
+      } catch {
+        try {
+          const response = await fetch("/api/cart", { credentials: "include" });
+          const payload = (await response.json()) as ApiResponse<{
+            cart: CartSnapshot;
+          }>;
+          if (syncGeneration.current.get(itemId) === generation) {
+            pendingQuantities.current.delete(itemId);
+            setCart(applySnapshot(payload));
+          }
+        } catch {
+          pendingQuantities.current.delete(itemId);
+        }
+        return false;
+      } finally {
+        if (syncGeneration.current.get(itemId) === generation) {
+          markUpdating(itemId, false);
+        }
+      }
+    },
+    [markUpdating],
+  );
+
+  const scheduleQuantitySync = useCallback(
+    (itemId: string, quantity: number) => {
+      pendingQuantities.current.set(itemId, quantity);
+      const previousTimer = syncTimers.current.get(itemId);
+
+      if (previousTimer) {
+        clearTimeout(previousTimer);
+      }
+
+      const timer = setTimeout(() => {
+        syncTimers.current.delete(itemId);
+        const nextQuantity = pendingQuantities.current.get(itemId);
+
+        if (nextQuantity == null) {
+          return;
+        }
+
+        void persistQuantity(itemId, nextQuantity);
+      }, QUANTITY_SYNC_MS);
+
+      syncTimers.current.set(itemId, timer);
+    },
+    [persistQuantity],
+  );
 
   const add = useCallback(
     async (input: AddInput) => {
@@ -90,43 +190,40 @@ export function CartProvider({
         return false;
       }
 
-      const previous = cart;
-
-      setCart((current) => {
-        const items = current.items.map((item) =>
-          item.id === itemId ? { ...item, quantity } : item,
-        );
-        const subtotal = items.reduce(
-          (total, item) => total + item.unitPrice * item.quantity,
-          0,
-        );
-        const shipping = items.length > 0 ? current.shipping : 0;
-        return {
-          items,
-          count: items.reduce((total, item) => total + item.quantity, 0),
-          subtotal,
-          shipping,
-          total: subtotal + shipping,
-        };
-      });
-
-      try {
-        const response = await fetch(`/api/cart/${itemId}`, {
-          method: "PATCH",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ quantity }),
-        });
-        const payload = (await response.json()) as ApiResponse<{ cart: CartSnapshot }>;
-        setCart(applySnapshot(payload));
-        return true;
-      } catch {
-        setCart(previous);
+      if (quantity < 1) {
         return false;
       }
+
+      setCart((current) =>
+        snapshotFromItems(
+          current.items.map((item) =>
+            item.id === itemId ? { ...item, quantity } : item,
+          ),
+        ),
+      );
+      scheduleQuantitySync(itemId, quantity);
+      return true;
     },
-    [cart, isAuthenticated],
+    [isAuthenticated, scheduleQuantitySync],
   );
+
+  const flushQuantityUpdates = useCallback(async () => {
+    const pending = [...pendingQuantities.current.entries()];
+
+    for (const timer of syncTimers.current.values()) {
+      clearTimeout(timer);
+    }
+
+    syncTimers.current.clear();
+
+    if (pending.length === 0) {
+      return;
+    }
+
+    await Promise.all(
+      pending.map(([itemId, quantity]) => persistQuantity(itemId, quantity)),
+    );
+  }, [persistQuantity]);
 
   const remove = useCallback(
     async (itemId: string) => {
@@ -135,22 +232,27 @@ export function CartProvider({
         return false;
       }
 
-      const previous = cart;
+      const timer = syncTimers.current.get(itemId);
+
+      if (timer) {
+        clearTimeout(timer);
+        syncTimers.current.delete(itemId);
+      }
+
+      pendingQuantities.current.delete(itemId);
+      syncGeneration.current.set(
+        itemId,
+        (syncGeneration.current.get(itemId) ?? 0) + 1,
+      );
+
+      let previous: CartSnapshot | null = null;
+
       setCart((current) => {
-        const items = current.items.filter((item) => item.id !== itemId);
-        const subtotal = items.reduce(
-          (total, item) => total + item.unitPrice * item.quantity,
-          0,
-        );
-        const shipping = items.length > 0 ? current.shipping : 0;
-        return {
-          items,
-          count: items.reduce((total, item) => total + item.quantity, 0),
-          subtotal,
-          shipping,
-          total: subtotal + shipping,
-        };
+        previous = current;
+        return snapshotFromItems(current.items.filter((item) => item.id !== itemId));
       });
+
+      markUpdating(itemId, true);
 
       try {
         const response = await fetch(`/api/cart/${itemId}`, {
@@ -161,11 +263,15 @@ export function CartProvider({
         setCart(applySnapshot(payload));
         return true;
       } catch {
-        setCart(previous);
+        if (previous) {
+          setCart(previous);
+        }
         return false;
+      } finally {
+        markUpdating(itemId, false);
       }
     },
-    [cart, isAuthenticated],
+    [isAuthenticated, markUpdating],
   );
 
   const value = useMemo(
@@ -176,13 +282,25 @@ export function CartProvider({
       subtotal: cart.subtotal,
       shipping: cart.shipping,
       total: cart.total,
+      updatingIds,
       requestAuth,
       add,
       setQuantity,
       remove,
+      flushQuantityUpdates,
       replace,
     }),
-    [isAuthenticated, cart, requestAuth, add, setQuantity, remove, replace],
+    [
+      isAuthenticated,
+      cart,
+      updatingIds,
+      requestAuth,
+      add,
+      setQuantity,
+      remove,
+      flushQuantityUpdates,
+      replace,
+    ],
   );
 
   return (

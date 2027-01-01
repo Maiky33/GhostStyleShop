@@ -8,6 +8,7 @@ import { Building2, CreditCard, Lock, Pencil, ShieldCheck } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { SiteImage } from "@/components/ui/site-image";
 import { formatCartPrice } from "@/lib/cart";
+import { checkoutTotal, type CouponQuote } from "@/lib/coupon";
 import { COLOMBIA_DEPARTMENTS } from "@/lib/colombia";
 import { cn } from "@/lib/utils";
 import type { AccountAddress, AccountProfile } from "@/types/account";
@@ -41,7 +42,7 @@ function CardMarks() {
 
 export function CheckoutView({ user, addresses }: CheckoutViewProps) {
   const router = useRouter();
-  const { items, subtotal, shipping, total, replace } = useCart();
+  const { items, subtotal, shipping, replace } = useCart();
   const defaultAddress = addresses.find((item) => item.isDefault) ?? addresses[0];
 
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddress?.id ?? "new");
@@ -55,10 +56,16 @@ export function CheckoutView({ user, addresses }: CheckoutViewProps) {
   const [postalCode, setPostalCode] = useState(defaultAddress?.postalCode ?? "");
   const [saveAddress, setSaveAddress] = useState(!defaultAddress);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponQuote | null>(null);
+  const [couponPending, setCouponPending] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const canOrder = items.length > 0;
+  const discount = coupon?.discount ?? 0;
+  const payable = checkoutTotal(subtotal, shipping, discount);
 
   const addressOptions = useMemo(
     () => [
@@ -100,6 +107,42 @@ export function CheckoutView({ user, addresses }: CheckoutViewProps) {
     setSaveAddress(false);
   }
 
+  async function applyCoupon() {
+    const code = couponCode.trim();
+
+    if (!code) {
+      setCouponError("Ingresa un código de cupón");
+      return;
+    }
+
+    setCouponPending(true);
+    setCouponError(null);
+
+    try {
+      const response = await fetch("/api/checkout/coupon", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const payload = (await response.json()) as ApiResponse<{ coupon: CouponQuote }>;
+
+      if (!payload.success) {
+        setCoupon(null);
+        setCouponError(payload.message);
+        return;
+      }
+
+      setCoupon(payload.data.coupon);
+      setCouponCode(payload.data.coupon.code);
+    } catch {
+      setCoupon(null);
+      setCouponError("No se pudo aplicar el cupón");
+    } finally {
+      setCouponPending(false);
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
@@ -124,6 +167,7 @@ export function CheckoutView({ user, addresses }: CheckoutViewProps) {
           postalCode,
           saveAddress: selectedAddressId === "new" ? saveAddress : false,
           paymentMethod,
+          couponCode: coupon?.code ?? "",
         }),
       });
       const payload = (await response.json()) as ApiResponse<PlaceOrderResult>;
@@ -406,18 +450,82 @@ export function CheckoutView({ user, addresses }: CheckoutViewProps) {
             ))}
           </ul>
 
+          <div className="mt-5 border-t border-neutral-200 pt-4">
+            <p className="text-sm font-medium">Cupón de descuento</p>
+            {coupon ? (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">
+                <span>
+                  <span className="font-semibold">{coupon.code}</span>
+                  <span className="text-neutral-500">
+                    {" "}
+                    {coupon.type === "PERCENT"
+                      ? `−${coupon.value}%`
+                      : `−${formatCartPrice(coupon.value)}`}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoupon(null);
+                    setCouponError(null);
+                  }}
+                  className="cursor-pointer text-xs text-neutral-500 underline underline-offset-2 hover:text-black"
+                >
+                  Quitar
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value);
+                    setCouponError(null);
+                  }}
+                  placeholder="GHOSTFIRST"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void applyCoupon();
+                    }
+                  }}
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 text-sm uppercase outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void applyCoupon()}
+                  disabled={couponPending}
+                  className="h-11 shrink-0 cursor-pointer rounded-lg border border-black px-3 text-xs font-bold uppercase tracking-[0.08em] disabled:opacity-40"
+                >
+                  {couponPending ? "..." : "Aplicar"}
+                </button>
+              </div>
+            )}
+            {couponError ? (
+              <p className="mt-2 text-xs text-red-600" role="alert">
+                {couponError}
+              </p>
+            ) : null}
+          </div>
+
           <dl className="mt-5 space-y-2 border-t border-neutral-200 pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-neutral-600">Subtotal</dt>
               <dd>{formatCartPrice(subtotal)}</dd>
             </div>
+            {discount > 0 ? (
+              <div className="flex justify-between text-emerald-700">
+                <dt>Descuento</dt>
+                <dd>−{formatCartPrice(discount)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between">
               <dt className="text-neutral-600">Envío</dt>
               <dd>{formatCartPrice(shipping)}</dd>
             </div>
             <div className="flex justify-between pt-2 text-base font-bold">
               <dt>Total</dt>
-              <dd>{formatCartPrice(total)}</dd>
+              <dd>{formatCartPrice(payable)}</dd>
             </div>
             <p className="text-xs font-normal text-neutral-500">Impuestos incluidos</p>
           </dl>

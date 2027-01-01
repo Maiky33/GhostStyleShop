@@ -59,7 +59,7 @@ export function AdminSidebar({ firstName, lastName }: AdminSidebarProps) {
           width={88}
           height={88}
           priority
-          className="h-16 w-auto object-contain"
+          className="h-16 w-auto object-contain dark:invert"
         />
       </Link>
 

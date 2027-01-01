@@ -65,6 +65,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = (
     description: "",
     department,
     type: item.type,
+    categorySlug: item.type,
+    categoryName: item.name.replace(" Ghost", ""),
     color: item.color,
     material: item.material,
     price: item.price,

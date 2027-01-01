@@ -46,12 +46,31 @@ export const SORT_OPTIONS = [
 
 export type CatalogSort = (typeof SORT_OPTIONS)[number]["value"];
 
+export type StoreCategory = {
+  slug: string;
+  name: string;
+};
+
+export function toCategorySlug(name: string) {
+  const slug = name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return slug || "categoria";
+}
+
 export type CatalogProduct = {
   id: string;
   name: string;
   description: string;
   department: "hombre" | "mujer" | "unisex";
   type: ProductType;
+  categorySlug: string;
+  categoryName: string;
   color: ProductColor;
   material: string;
   price: number;
@@ -139,12 +158,23 @@ export function departmentLabel(category?: string) {
   return "Catálogo";
 }
 
-export function productTypeLabel(type?: string) {
-  return PRODUCT_TYPES.find((item) => item.slug === type)?.label;
+export function productTypeLabel(type?: string, categories: StoreCategory[] = []) {
+  if (!type) {
+    return undefined;
+  }
+
+  return (
+    categories.find((item) => item.slug === type)?.name ??
+    PRODUCT_TYPES.find((item) => item.slug === type)?.label ??
+    type.replace(/-/g, " ")
+  );
 }
 
-export function catalogTitle(filters: Pick<CatalogFilters, "category" | "type">) {
-  const type = productTypeLabel(filters.type);
+export function catalogTitle(
+  filters: Pick<CatalogFilters, "category" | "type">,
+  categories: StoreCategory[] = [],
+) {
+  const type = productTypeLabel(filters.type, categories);
   const department = departmentLabel(filters.category);
 
   if (filters.category === "nuevos") {
@@ -239,7 +269,11 @@ export function filterCatalogProducts(
   const scoped = getScopedProducts(products, filters.category);
 
   const filtered = scoped.filter((product) => {
-    if (filters.type && isProductType(filters.type) && product.type !== filters.type) {
+    if (
+      filters.type &&
+      product.categorySlug !== filters.type &&
+      product.type !== filters.type
+    ) {
       return false;
     }
 
@@ -285,10 +319,11 @@ export function getFilterCounts(
   type?: string,
 ) {
   const scoped = getScopedProducts(products, category).filter((product) => {
-    if (type && isProductType(type)) {
-      return product.type === type;
+    if (!type) {
+      return true;
     }
-    return true;
+
+    return product.categorySlug === type || product.type === type;
   });
 
   const sizes = Object.fromEntries(PRODUCT_SIZES.map((size) => [size, 0])) as Record<

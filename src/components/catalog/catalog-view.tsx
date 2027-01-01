@@ -22,6 +22,7 @@ import {
   type CatalogSort,
   type ProductColor,
   type ProductSize,
+  type StoreCategory,
 } from "@/lib/catalog";
 
 function readSearchRecord(searchParams: URLSearchParams) {
@@ -32,7 +33,13 @@ function readSearchRecord(searchParams: URLSearchParams) {
   return record;
 }
 
-export function CatalogView({ products }: { products: CatalogProduct[] }) {
+export function CatalogView({
+  products,
+  categories,
+}: {
+  products: CatalogProduct[];
+  categories: StoreCategory[];
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -42,8 +49,8 @@ export function CatalogView({ products }: { products: CatalogProduct[] }) {
   const filteredProducts = filterCatalogProducts(products, filters);
   const counts = getFilterCounts(products, filters.category, filters.type);
   const pagination = paginateProducts(filteredProducts, filters.page);
-  const title = catalogTitle(filters);
-  const typeLabel = productTypeLabel(filters.type);
+  const title = catalogTitle(filters, categories);
+  const typeLabel = productTypeLabel(filters.type, categories);
   const department = departmentLabel(filters.category);
 
   useEffect(() => {
@@ -94,6 +101,7 @@ export function CatalogView({ products }: { products: CatalogProduct[] }) {
               <div className="mt-4 rounded-xl border border-neutral-200 p-4">
                 <CatalogSidebar
                   filters={filters}
+                  categories={categories}
                   sizeCounts={counts.sizes}
                   colorCounts={counts.colors}
                   onSelectType={(type) => updateParams({ type: type ?? null })}
@@ -117,6 +125,7 @@ export function CatalogView({ products }: { products: CatalogProduct[] }) {
           <div className="hidden lg:block">
             <CatalogSidebar
               filters={filters}
+              categories={categories}
               sizeCounts={counts.sizes}
               colorCounts={counts.colors}
               onSelectType={(type) => updateParams({ type: type ?? null })}

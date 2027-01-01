@@ -49,12 +49,7 @@ function FavoriteCard({
           <p className="mt-1 text-sm font-bold text-black">{product.price}</p>
         </Link>
 
-        <AddToCartButton
-          slug={product.slug}
-          color={product.color}
-          size={product.size || undefined}
-          className="mt-4"
-        />
+        <AddToCartButton slug={product.slug} className="mt-4" />
 
         <button
           type="button"

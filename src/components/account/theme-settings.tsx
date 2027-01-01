@@ -5,14 +5,22 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { cn } from "@/lib/utils";
 
-export function ThemeSettings() {
+type ThemeSettingsProps = {
+  title?: string;
+  description?: string;
+};
+
+export function ThemeSettings({
+  title = "Configuración",
+  description = "Elige el aspecto de la tienda. El tema se guarda en este dispositivo.",
+}: ThemeSettingsProps) {
   const { theme, setTheme } = useTheme();
 
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Configuración</h1>
-      <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
-        Elige el aspecto de la tienda. El tema se guarda en este dispositivo.
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-2 text-sm text-neutral-500">
+        {description}
       </p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -29,7 +37,7 @@ export function ThemeSettings() {
           <Sun className="size-5" />
           <span>
             <span className="block text-sm font-semibold">Claro</span>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="text-xs text-neutral-500">
               Fondo blanco
             </span>
           </span>
@@ -47,7 +55,7 @@ export function ThemeSettings() {
           <Moon className="size-5" />
           <span>
             <span className="block text-sm font-semibold">Oscuro</span>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="text-xs text-neutral-500">
               Fondo gris oscuro
             </span>
           </span>

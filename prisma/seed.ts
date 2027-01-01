@@ -138,8 +138,27 @@ async function main() {
     });
   }
 
+  await prisma.coupon.upsert({
+    where: { code: "GHOSTFIRST" },
+    update: {
+      description: "20% de descuento en compras desde $100.000",
+      type: "PERCENT",
+      value: 20,
+      minSubtotal: 100000,
+      isActive: true,
+    },
+    create: {
+      code: "GHOSTFIRST",
+      description: "20% de descuento en compras desde $100.000",
+      type: "PERCENT",
+      value: 20,
+      minSubtotal: 100000,
+      isActive: true,
+    },
+  });
+
   console.log(
-    `Seeded roles, admin ${adminEmail}, ${PRODUCT_TYPES.length} categories and ${CATALOG_PRODUCTS.length} products without images`,
+    `Seeded roles, admin ${adminEmail}, ${PRODUCT_TYPES.length} categories, ${CATALOG_PRODUCTS.length} products and coupon GHOSTFIRST`,
   );
 }
 

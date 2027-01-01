@@ -8,7 +8,9 @@ import {
   wompiIntegritySignature,
   wompiPublicKey,
 } from "@/lib/wompi";
+import { checkoutTotal } from "@/lib/coupon";
 import { getCartSnapshot } from "@/services/cart.service";
+import { quoteCoupon } from "@/services/coupon.service";
 import { nextOrderNumber } from "@/services/order.service";
 import type { PlaceOrderResult } from "@/types/order";
 
@@ -47,6 +49,12 @@ export async function placeOrder(
     }
   }
 
+  const couponCode = input.couponCode?.trim();
+  const coupon = couponCode
+    ? await quoteCoupon(couponCode, snapshot.subtotal)
+    : null;
+  const total = checkoutTotal(snapshot.subtotal, snapshot.shipping, coupon?.discount ?? 0);
+
   const shippingAddress = [
     input.recipientName,
     input.phone,
@@ -67,7 +75,7 @@ export async function placeOrder(
         status: "PREPARING",
         paymentStatus: "PENDING",
         paymentMethod: input.paymentMethod,
-        total: snapshot.total,
+        total,
         shippingAddress,
         customerName: input.recipientName,
         customerEmail: user.email,
@@ -89,6 +97,13 @@ export async function placeOrder(
     await tx.cartItem.deleteMany({
       where: { cart: { userId: user.id } },
     });
+
+    if (coupon) {
+      await tx.coupon.update({
+        where: { code: coupon.code },
+        data: { usedCount: { increment: 1 } },
+      });
+    }
 
     return order;
   });

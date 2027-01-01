@@ -13,6 +13,16 @@ export const checkoutSchema = z.object({
   postalCode: z.string().trim().max(20).optional().or(z.literal("")),
   saveAddress: z.boolean().optional().default(false),
   paymentMethod: z.enum(["card", "pse"]),
+  couponCode: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .or(z.literal("")),
+});
+
+export const checkoutCouponSchema = z.object({
+  code: z.string().trim().min(1, "Ingresa un código de cupón").max(40),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
