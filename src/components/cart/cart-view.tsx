@@ -1,18 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { ArrowLeft, Lock, Minus, Plus, Trash2 } from "lucide-react";
 
+import { useCart } from "@/components/cart/cart-provider";
 import { SiteImage } from "@/components/ui/site-image";
-import {
-  CART_SHIPPING_COST,
-  INITIAL_CART_ITEMS,
-  cartItemCount,
-  cartSubtotal,
-  formatCartPrice,
-  type CartItem,
-} from "@/lib/cart";
+import { formatCartPrice } from "@/lib/cart";
+import type { CartLine } from "@/types/cart";
 
 function PaymentMarks() {
   return (
@@ -73,7 +67,7 @@ function CartRow({
   onIncrease,
   onRemove,
 }: {
-  item: CartItem;
+  item: CartLine;
   onDecrease: () => void;
   onIncrease: () => void;
   onRemove: () => void;
@@ -136,26 +130,7 @@ function CartRow({
 }
 
 export function CartView() {
-  const [items, setItems] = useState(INITIAL_CART_ITEMS);
-
-  function updateQuantity(id: string, delta: number) {
-    setItems((current) =>
-      current.map((item) =>
-        item.id === id
-          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
-          : item,
-      ),
-    );
-  }
-
-  function removeItem(id: string) {
-    setItems((current) => current.filter((item) => item.id !== id));
-  }
-
-  const subtotal = cartSubtotal(items);
-  const shipping = items.length > 0 ? CART_SHIPPING_COST : 0;
-  const total = subtotal + shipping;
-  const count = cartItemCount(items);
+  const { items, count, subtotal, shipping, total, setQuantity, remove } = useCart();
 
   return (
     <section>
@@ -185,9 +160,9 @@ export function CartView() {
                   <CartRow
                     key={item.id}
                     item={item}
-                    onDecrease={() => updateQuantity(item.id, -1)}
-                    onIncrease={() => updateQuantity(item.id, 1)}
-                    onRemove={() => removeItem(item.id)}
+                    onDecrease={() => void setQuantity(item.id, item.quantity - 1)}
+                    onIncrease={() => void setQuantity(item.id, item.quantity + 1)}
+                    onRemove={() => void remove(item.id)}
                   />
                 ))}
               </>
@@ -234,14 +209,24 @@ export function CartView() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={items.length === 0}
-            className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-black text-xs font-bold uppercase tracking-[0.1em] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Lock className="size-3.5" strokeWidth={2.25} />
-            Finalizar compra
-          </button>
+          {items.length > 0 ? (
+            <Link
+              href="/checkout"
+              className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-black text-xs font-bold uppercase tracking-[0.1em] text-white transition-opacity hover:opacity-90"
+            >
+              <Lock className="size-3.5" strokeWidth={2.25} />
+              Finalizar compra
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-black text-xs font-bold uppercase tracking-[0.1em] text-white opacity-40"
+            >
+              <Lock className="size-3.5" strokeWidth={2.25} />
+              Finalizar compra
+            </button>
+          )}
 
           <p className="mt-4 text-xs text-neutral-500">Aceptamos:</p>
           <PaymentMarks />

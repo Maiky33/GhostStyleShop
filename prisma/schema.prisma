@@ -8,12 +8,16 @@ datasource db {
 }
 
 enum OrderStatus {
-  PENDING
-  PAID
-  PROCESSING
+  PREPARING
   SHIPPED
   DELIVERED
   CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
 }
 
 model Role {
@@ -42,12 +46,33 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  role      Role       @relation(fields: [roleId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  role      Role           @relation(fields: [roleId], references: [id], onUpdate: Cascade, onDelete: Restrict)
   cart      Cart?
   favorites Favorite[]
   orders    Order[]
+  addresses UserAddress[]
 
   @@map("users")
+}
+
+model UserAddress {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  label         String   @db.VarChar(80)
+  recipientName String   @map("recipient_name") @db.VarChar(150)
+  phone         String?  @db.VarChar(20)
+  street        String   @db.VarChar(200)
+  city          String   @db.VarChar(100)
+  region        String   @db.VarChar(100)
+  postalCode    String?  @map("postal_code") @db.VarChar(20)
+  country       String   @default("Colombia") @db.VarChar(80)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@map("user_addresses")
 }
 
 model Category {
@@ -119,13 +144,15 @@ model CartItem {
   cartId    String   @map("cart_id") @db.Uuid
   productId String   @map("product_id") @db.Uuid
   quantity  Int      @default(1)
+  size      String   @db.VarChar(20)
+  color     String   @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   cart    Cart    @relation(fields: [cartId], references: [id], onUpdate: Cascade, onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
-  @@unique([cartId, productId], map: "uq_cart_items_cart_product")
+  @@unique([cartId, productId, size, color], map: "uq_cart_items_cart_product_variant")
   @@map("cart_items")
 }
 
@@ -142,18 +169,26 @@ model Favorite {
 }
 
 model Order {
-  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId          String      @map("user_id") @db.Uuid
-  status          OrderStatus @default(PENDING)
-  total           Decimal     @db.Decimal(10, 2)
-  shippingAddress String      @map("shipping_address")
-  paymentMethod   String      @map("payment_method") @db.VarChar(50)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber        String        @unique @map("order_number") @db.VarChar(20)
+  userId             String        @map("user_id") @db.Uuid
+  status             OrderStatus   @default(PREPARING)
+  paymentStatus      PaymentStatus @default(PENDING) @map("payment_status")
+  paymentMethod      String        @map("payment_method") @db.VarChar(20)
+  paymentReference   String?       @map("payment_reference") @db.VarChar(100)
+  paymentConfirmedAt DateTime?     @map("payment_confirmed_at") @db.Timestamptz(6)
+  total              Decimal       @db.Decimal(10, 2)
+  shippingAddress    String        @map("shipping_address")
+  customerName       String        @map("customer_name") @db.VarChar(150)
+  customerEmail      String        @map("customer_email") @db.VarChar(255)
+  customerPhone      String?       @map("customer_phone") @db.VarChar(20)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user  User        @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Restrict)
   items OrderItem[]
 
+  @@index([userId, createdAt])
   @@map("orders")
 }
 
@@ -164,6 +199,8 @@ model OrderItem {
   quantity  Int
   unitPrice Decimal  @map("unit_price") @db.Decimal(10, 2)
   subtotal  Decimal  @db.Decimal(10, 2)
+  size      String?  @db.VarChar(20)
+  color     String?  @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   order   Order   @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: Cascade)

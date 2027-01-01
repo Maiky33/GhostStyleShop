@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Heart, ShoppingBag } from "lucide-react";
 
 import { AuthRequiredModal } from "@/components/auth/auth-required-modal";
+import { useCart } from "@/components/cart/cart-provider";
 import { cn } from "@/lib/utils";
 
 type NavShopActionsProps = {
@@ -14,9 +15,10 @@ type NavShopActionsProps = {
 
 export function NavShopActions({ isAuthenticated }: NavShopActionsProps) {
   const pathname = usePathname();
+  const { count } = useCart();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const favoritesActive = pathname === "/favorites";
-  const cartActive = pathname === "/cart";
+  const cartActive = pathname === "/cart" || pathname.startsWith("/checkout");
 
   const iconClassName =
     "cursor-pointer text-black transition-opacity hover:opacity-70";
@@ -50,9 +52,11 @@ export function NavShopActions({ isAuthenticated }: NavShopActionsProps) {
           )}
         >
           <ShoppingBag className="size-[30px]" strokeWidth={1.75} />
-          <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-black text-[10px] font-semibold text-white">
-            3
-          </span>
+          {count > 0 ? (
+            <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-black text-[10px] font-semibold text-white">
+              {count > 9 ? "9+" : count}
+            </span>
+          ) : null}
         </Link>
       </>
     );
@@ -75,9 +79,6 @@ export function NavShopActions({ isAuthenticated }: NavShopActionsProps) {
         onClick={() => setAuthModalOpen(true)}
       >
         <ShoppingBag className="size-[30px]" strokeWidth={1.75} />
-        <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-black text-[10px] font-semibold text-white">
-          2
-        </span>
       </button>
       <AuthRequiredModal
         open={authModalOpen}

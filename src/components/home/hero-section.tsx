@@ -6,10 +6,11 @@ import { cn } from "@/lib/utils";
 
 export function HeroSection() {
   return (
-    <section className="mx-auto w-full min-h-[300px] max-w-[1440px] relative overflow-hidden bg-[url('/images/Hero/backgroundBanner.png')] bg-[length:100%_100%] bg-center">
-      <div className="relative mx-auto min-h-[300px] grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:py-0">
+    <section className="relative mx-auto min-h-[300px] w-full max-w-[1440px] overflow-hidden bg-[url('/images/Hero/backgroundBanner.png')] bg-[length:100%_100%] bg-center">
+      <div className="pointer-events-none absolute inset-0 hidden bg-background/80 dark:block" />
+      <div className="relative mx-auto grid min-h-[300px] max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:py-0">
         <div className="max-w-xl">
-          <span className="inline-flex  bg-black px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
+          <span className="inline-flex bg-black px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
             Nueva colección
           </span>
 
@@ -17,7 +18,7 @@ export function HeroSection() {
             Ghost Style
           </h1>
 
-          <p className="mt-4 text-sm font-[24px] uppercase tracking-[0.28em] text-black sm:text-base">
+          <p className="mt-4 text-sm uppercase tracking-[0.28em] text-black sm:text-base">
             Tu estilo. Tu esencia.
           </p>
 

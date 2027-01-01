@@ -22,7 +22,7 @@ export async function FeaturedProducts() {
   const products = await listFeaturedStoreProducts(4);
 
   return (
-    <section className="mx-auto w-full max-w-[1440px] bg-white py-14 sm:py-16 lg:py-8">
+    <section className="mx-auto w-full max-w-[1440px] bg-background py-14 sm:py-16 lg:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title="Productos destacados" />
 

@@ -6,8 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   Heart,
   LogOut,
-  MapPin,
-  ShoppingBag,
   ShoppingCart,
   User,
 } from "lucide-react";
@@ -15,10 +13,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const ACCOUNT_MENU_LINKS = [
-  { href: "/account/orders", label: "Mis pedidos", icon: ShoppingBag },
+  { href: "/account", label: "Mi cuenta", icon: User },
   { href: "/favorites", label: "Mis favoritos", icon: Heart },
   { href: "/cart", label: "Mi carrito", icon: ShoppingCart },
-  { href: "/account/addresses", label: "Direcciones", icon: MapPin },
 ] as const;
 
 type NavAccountMenuProps = {

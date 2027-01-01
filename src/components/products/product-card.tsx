@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
 
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
@@ -86,13 +86,7 @@ export function ProductCard({
         )}
 
         {showAddToCart ? (
-          <button
-            type="button"
-            className="mt-3 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-black text-[11px] font-bold uppercase tracking-[0.08em] text-white hover:bg-black/90"
-          >
-            <ShoppingBag className="size-3.5" strokeWidth={2} />
-            Añadir al carrito
-          </button>
+          <AddToCartButton slug={id} className="mt-3" />
         ) : null}
       </div>
     </article>

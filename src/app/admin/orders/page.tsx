@@ -1,10 +1,8 @@
-import { AdminPlaceholder } from "@/components/admin/admin-placeholder";
+import { OrdersManager } from "@/components/admin/orders-manager";
+import { listAdminOrders } from "@/services/admin-order.service";
 
-export default function AdminOrdersPage() {
-  return (
-    <AdminPlaceholder
-      title="Pedidos"
-      description="Administra los pedidos de la tienda."
-    />
-  );
+export default async function AdminOrdersPage() {
+  const initial = await listAdminOrders({ page: 1 });
+
+  return <OrdersManager initial={initial} />;
 }

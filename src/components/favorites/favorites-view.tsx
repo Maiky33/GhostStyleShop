@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, ShoppingBag, Trash2 } from "lucide-react";
+import { Heart, Trash2 } from "lucide-react";
 
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { useFavorites } from "@/components/favorites/favorites-provider";
 import { SiteImage } from "@/components/ui/site-image";
@@ -48,13 +49,12 @@ function FavoriteCard({
           <p className="mt-1 text-sm font-bold text-black">{product.price}</p>
         </Link>
 
-        <button
-          type="button"
-          className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-black text-[11px] font-bold uppercase tracking-[0.08em] text-white hover:bg-black/90"
-        >
-          <ShoppingBag className="size-3.5" strokeWidth={2} />
-          Añadir al carrito
-        </button>
+        <AddToCartButton
+          slug={product.slug}
+          color={product.color}
+          size={product.size || undefined}
+          className="mt-4"
+        />
 
         <button
           type="button"

@@ -28,9 +28,9 @@ function TikTokIcon({ className }: { className?: string }) {
 
 export function Footer() {
   return (
-    <footer className="mx-auto w-full max-w-[1440px] bg-black text-white">
+    <footer className="mx-auto w-full max-w-[1440px] bg-[#1f2228] text-zinc-100">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-5 sm:flex-row sm:px-6 lg:px-8">
-        <p className="text-xs text-white/90 sm:text-sm">
+        <p className="text-xs text-zinc-100 sm:text-sm">
           © 2024 Ghost Style. Todos los derechos reservados.
         </p>
 

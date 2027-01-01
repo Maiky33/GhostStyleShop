@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { AuthRequiredModal } from "@/components/auth/auth-required-modal";
+import { useCart } from "@/components/cart/cart-provider";
 import { FavoriteButton } from "@/components/favorites/favorite-button";
 import { SiteImage } from "@/components/ui/site-image";
 import {
@@ -148,6 +149,7 @@ export function ProductDetailView({
   isAuthenticated,
 }: ProductDetailViewProps) {
   const router = useRouter();
+  const { add } = useCart();
   const gallery =
     product.images.length > 0 ? product.images : [product.imageSrc];
   const [activeImage, setActiveImage] = useState(0);
@@ -172,25 +174,41 @@ export function ProductDetailView({
   const typeName = productTypeLabel(product.type) ?? "Productos";
   const typeHref = `${departmentHref}&type=${product.type}`;
 
-  function requireAuth(action?: () => void) {
+  async function handleAddToCart() {
     if (!isAuthenticated) {
       setAuthOpen(true);
       return;
     }
-    action?.();
-  }
 
-  function handleAddToCart() {
-    requireAuth(() => {
+    const ok = await add({
+      slug: product.id,
+      size,
+      color,
+      quantity,
+    });
+
+    if (ok) {
       setAdded(true);
       window.setTimeout(() => setAdded(false), 1600);
-    });
+    }
   }
 
-  function handleBuyNow() {
-    requireAuth(() => {
-      router.push("/cart");
+  async function handleBuyNow() {
+    if (!isAuthenticated) {
+      setAuthOpen(true);
+      return;
+    }
+
+    const ok = await add({
+      slug: product.id,
+      size,
+      color,
+      quantity,
     });
+
+    if (ok) {
+      router.push("/checkout");
+    }
   }
 
   return (

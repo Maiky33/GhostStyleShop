@@ -30,7 +30,7 @@ const FEATURES = [
 
 export function TrustBar() {
   return (
-    <section className="mx-auto w-full max-w-[1440px] border-t border-neutral-200 bg-white">
+    <section className="mx-auto w-full max-w-[1440px] border-t border-border bg-background">
       <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
         {FEATURES.map((feature) => (
           <div

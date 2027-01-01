@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   Heart,
   IdCard,
-  Lock,
   LogOut,
   MapPin,
   Settings,
@@ -17,13 +16,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const ACCOUNT_LINKS = [
-  { href: "/account", label: "Resumen", icon: User, implemented: false },
-  { href: "/account/profile", label: "Información personal", icon: IdCard, implemented: false },
-  { href: "/account/addresses", label: "Direcciones", icon: MapPin, implemented: true },
-  { href: "/account/orders", label: "Mis pedidos", icon: ShoppingBag, implemented: true },
-  { href: "/favorites", label: "Favoritos", icon: Heart, implemented: true },
-  { href: "/account/security", label: "Seguridad", icon: Lock, implemented: false },
-  { href: "/account/settings", label: "Configuración", icon: Settings, implemented: false },
+  { href: "/account", label: "Resumen", icon: User },
+  { href: "/account/profile", label: "Información personal", icon: IdCard },
+  { href: "/account/addresses", label: "Direcciones", icon: MapPin },
+  { href: "/account/orders", label: "Mis pedidos", icon: ShoppingBag },
+  { href: "/favorites", label: "Favoritos", icon: Heart },
+  { href: "/account/settings", label: "Configuración", icon: Settings },
 ] as const;
 
 export function AccountSidebar() {
@@ -50,24 +48,21 @@ export function AccountSidebar() {
     <aside className="h-fit rounded-2xl border border-neutral-200 bg-white p-2">
       <nav className="flex flex-col gap-0.5">
         {ACCOUNT_LINKS.map((item) => {
-          const active = pathname === item.href;
+          const active =
+            item.href === "/account"
+              ? pathname === "/account"
+              : pathname === item.href;
           const Icon = item.icon;
-          const className = cn(
-            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-black transition-colors hover:bg-neutral-100",
-            active && "bg-neutral-100 font-semibold",
-          );
-
-          if (!item.implemented) {
-            return (
-              <span key={item.href} className={className}>
-                <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
-                {item.label}
-              </span>
-            );
-          }
 
           return (
-            <Link key={item.href} href={item.href} className={className}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-black transition-colors hover:bg-neutral-100",
+                active && "bg-neutral-100 font-semibold",
+              )}
+            >
               <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
               {item.label}
             </Link>
